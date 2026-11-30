@@ -1,21 +1,63 @@
-ACME CORPORATION - EMPLOYEE HANDBOOK & HR POLICIES
+--- PAGE 1 ---
+ACME GLOBAL TECHNOLOGIES
+EMPLOYEE HANDBOOK & CORPORATE HUMAN RESOURCES POLICIES
+[Document ID: POL-HR-2026-V4 | Effective Date: January 1, 2026 | Scope: Global]
 
-Section 1: Working Hours and Attendance
-Standard working hours are Monday to Friday, 9:00 AM to 5:00 PM local time.
-Employees are expected to record their working hours daily in the portal.
 
-Section 2: Annual Leave Policy
-All full-time employees are entitled to 20 working days of paid annual leave per calendar year.
-Annual leave accrues monthly at a rate of 1.67 days per full calendar month worked.
-Employees must submit leave requests through the HR portal at least two weeks in advance.
-A maximum of 5 unused annual leave days may be carried forward into the subsequent calendar year, provided they are utilized before March 31.
-Unused leave beyond 5 days is forfeited unless approved by the Department Head.
+1. Introduction, Scope & Standard Working Hours
+This handbook outlines the standard operating human resources policies and procedures applicable to all full-time, part-time, and contract personnel at Acme Global Technologies ('the Company'). All personnel are required to review, acknowledge, and adhere to these guidelines throughout their tenure.
+1.1 Standard Working Hours: Standard working hours are Monday through Friday, 9:00 AM to 5:00 PM local time, totaling 40 working hours per week. Flexible working arrangements may be arranged with prior written approval from the departmental manager, provided that core collaboration hours are maintained.
+1.2 Attendance & Portal Logging: All employees are required to log daily attendance and project hours using the Acme Internal HR Portal before 6:00 PM every Friday. Failure to submit timesheets for two consecutive pay periods may result in payroll processing delays.
 
-Section 3: Sick Leave and Compassionate Leave
-Full-time employees receive 10 days of paid sick leave annually.
-A medical certificate is mandatory for absences exceeding two consecutive working days.
-Compassionate leave of up to 5 consecutive paid days is granted in the event of the loss of an immediate family member.
+2. Code of Conduct & Workplace Ethics
+2.1 Professional Conduct: Acme Global Technologies is committed to maintaining a safe, inclusive, professional, and respectful environment free from harassment, discrimination, or retaliation of any kind.
+2.2 Confidentiality & Non-Disclosure: Employees must safeguard all proprietary software, customer data, and trade secrets. Unauthorized disclosure or copying of internal source code or databases will result in immediate termination of employment and potential legal action.
 
-Section 4: Remote Work Policy
-Eligible employees may work remotely up to two days per week with prior manager approval.
-Core hours of 10:00 AM to 4:00 PM must be observed during remote work days.
+
+--- PAGE 2 ---
+
+3. Annual Leave Policy
+3.1 Entitlement & Accrual: All full-time permanent employees are entitled to 20 working days of paid annual leave per calendar year (January 1 through December 31). Annual leave accrues on a pro-rata basis at the rate of 1.67 working days for each completed calendar month of active service. Part-time employees receive pro-rata leave corresponding to their contracted hours.
+3.2 Request and Approval Procedure: Employees must submit leave requests through the Acme Internal HR Portal. For leave requests of three (3) or more consecutive working days, employees must submit requests at least two (2) weeks (14 calendar days) in advance. For shorter leave requests of one to two (1-2) working days, a minimum of 48 hours notice is required. All leave requests are subject to approval by the direct reporting manager, taking into account operational and project continuity.
+3.3 Carry-Over Rules: Employees are strongly encouraged to utilize their full annual leave entitlement within the active calendar year. However, an employee may carry forward a maximum of five (5) unused annual leave days into the subsequent calendar year. Carried-over days must be fully utilized prior to March 31 of that following year. Any remaining unused leave beyond five days, or carried-over days not used before March 31, shall be forfeited without financial compensation.
+3.4 Leave Encashment: Unused annual leave cannot be encashed or exchanged for cash compensation during ongoing employment. In the event of resignation or termination of employment, accrued and unused statutory annual leave up to the date of departure will be settled in the final paycheck.
+
+
+--- PAGE 3 ---
+
+4. Sick Leave and Medical Absence
+4.1 Entitlement: Full-time employees are allocated ten (10) working days of paid sick leave per calendar year. Sick leave is available from the first day of employment and does not carry over into subsequent years.
+4.2 Notification Requirements: In the event of unexpected illness or medical emergency, employees must notify their line manager and HR via email or Slack by no later than 9:30 AM on the first day of absence.
+4.3 Medical Certification: For sick leave absences exceeding two (2) consecutive working days, employees must submit a signed medical certificate from a registered physician or healthcare practitioner upon returning to work. Repeated uncertified medical absences may result in a formal HR review.
+
+5. Parental & Compassionate Leave
+5.1 Primary Caregiver Parental Leave: Eligible full-time employees are entitled to sixteen (16) weeks of fully paid parental leave following the birth, adoption, or surrogacy placement of a child.
+5.2 Secondary Caregiver Parental Leave: Eligible secondary caregivers are entitled to four (4) weeks of fully paid parental leave, which must be taken within twelve (12) months of the child's birth or placement.
+5.3 Compassionate & Bereavement Leave: Up to five (5) consecutive paid working days are granted in the unfortunate event of the death of an immediate family member (spouse, child, parent, sibling). Up to two (2) paid days are granted for extended family members.
+
+
+--- PAGE 4 ---
+
+6. Remote Work & Work From Home (WFH)
+6.1 Hybrid Work Eligibility: All full-time employees who have successfully completed their three-month probationary period are eligible to apply for the hybrid work model, permitting remote work up to two (2) days per week.
+6.2 Core Working Hours: On remote working days, employees must remain accessible via Slack and email during core collaboration hours between 10:00 AM and 4:00 PM local time.
+6.3 Home Office Equipment Stipend: The company provides a one-time reimbursement of up to $500 for ergonomic home workstation furniture and peripherals upon submission of receipts within 60 days of starting employment.
+
+7. Notice Period and Resignation
+7.1 Probationary Notice Period: During the initial three (3) month probationary period, employment may be terminated by either party with two (2) weeks written notice.
+7.2 Confirmed Employee Notice Period: Following successful completion of probation, full-time employees are required to provide thirty (30) calendar days written notice of resignation to HR and their department lead.
+7.3 Executive Notice Period: Employees at Director level or above must provide sixty (60) calendar days written notice.
+7.4 Payment in Lieu & Garden Leave: Acme Global Technologies reserves the right to place departing employees on paid garden leave or provide payment in lieu of notice for the duration of the notice period.
+
+
+--- PAGE 5 ---
+
+8. Travel & Expense Claims Policy
+8.1 Business Travel & Per Diem: Employees traveling on company business receive a daily meal per diem allowance of up to $75 per day. Alcoholic beverages and personal entertainment are non-reimbursable.
+8.2 Mileage Reimbursement: Employees using their personal vehicle for pre-approved business travel are reimbursed at the standard rate of $0.65 per mile, excluding regular daily commute to the primary office.
+8.3 Expense Claim Timelines & Receipts: All expense claims must be submitted through Concur within thirty (30) days of incurring the expense. Itemized VAT/tax receipts are mandatory for all claims over $25. Claims submitted beyond the 30-day window will be rejected.
+8.4 Approval Authorization: Expenses up to $500 may be approved by the immediate team manager. Any individual expense exceeding $500 requires written approval from the Department Vice President or Finance Director.
+
+9. Disciplinary Policy & Grievance Mechanism
+9.1 Escalation Process: Workplace grievances should first be addressed informally with the direct manager. If unresolved, a formal written grievance may be filed with the HR Director, who will initiate a confidential inquiry within 5 business days.
+9.2 Disciplinary Actions: Misconduct, insubordination, or repeated performance deficits will be addressed through a progressive 3-stage process: verbal warning, written performance improvement plan (PIP), and final termination.

@@ -1,0 +1,67 @@
+services:
+  - type: web
+    name: ai-knowledge-assistant-backend
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      # Secrets (must be populated by user in Render Dashboard)
+      - key: API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+
+      # Google Gemini Model Configuration
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LLM_FALLBACK_MODEL
+        value: gemini-3.8-flash
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-2
+      - key: EMBEDDING_DIMENSION
+        value: "768"
+
+      # MCP Server Configuration
+      - key: MCP_SERVER_PATH
+        value: mcp_server/server.py
+
+      # RAG Tuning Parameters
+      - key: CHUNK_SIZE
+        value: "1000"
+      - key: CHUNK_OVERLAP
+        value: "200"
+      - key: SIMILARITY_THRESHOLD
+        value: "0.3"
+      - key: TOP_K
+        value: "5"
+
+      # Agent Configuration
+      - key: MAX_AGENT_STEPS
+        value: "4"
+      - key: DEFAULT_TIMEZONE
+        value: Asia/Kolkata
+
+      # Timeouts (seconds)
+      - key: LLM_TIMEOUT
+        value: "30"
+      - key: EMBEDDING_TIMEOUT
+        value: "10"
+      - key: DB_TIMEOUT
+        value: "5"
+      - key: MCP_TIMEOUT
+        value: "10"
+
+      # Server Configuration (Render automatically sets $PORT)
+      - key: HOST
+        value: 0.0.0.0
+      - key: LOG_LEVEL
+        value: info
+
+      # File Upload Limits
+      - key: MAX_FILE_SIZE
+        value: "10485760"
