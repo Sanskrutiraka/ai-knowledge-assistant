@@ -1,54 +1,29 @@
-"""Tools endpoint — list MCP tools discovered dynamically (stub implementation)."""
+"""Tools endpoint — list MCP tools discovered dynamically."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+import logging
+from fastapi import APIRouter, HTTPException
 
 from app.contracts import ToolSpec
+from app.mcp_client import client as mcp_client
 
 router = APIRouter(tags=["tools"])
+logger = logging.getLogger(__name__)
 
 
 @router.get("/tools", response_model=list[ToolSpec])
 async def list_tools() -> list[ToolSpec]:
-    """List tools discovered from the MCP server.
+    """List tools discovered dynamically from the MCP server.
 
-    Stub: returns the two expected tools matching the API contract.
-    Agent 2 (Agent & MCP) will replace this with dynamic discovery via
-    mcp_client.list_tools().
+    Never hard-codes the tool schemas. Discovers via mcp_client.list_tools().
+    Returns 503 if the MCP server is unavailable.
     """
-    return [
-        ToolSpec(
-            name="create_task",
-            description="Create a new task with a title, optional due date and optional notes.",
-            parameters={
-                "type": "object",
-                "properties": {
-                    "title": {"type": "string", "description": "The task title."},
-                    "due_date": {
-                        "type": "string",
-                        "description": "ISO 8601 date (YYYY-MM-DD). Optional.",
-                    },
-                    "notes": {
-                        "type": "string",
-                        "description": "Additional notes. Optional.",
-                    },
-                },
-                "required": ["title"],
-            },
-        ),
-        ToolSpec(
-            name="get_current_datetime",
-            description="Get the current date and time.",
-            parameters={
-                "type": "object",
-                "properties": {
-                    "timezone": {
-                        "type": "string",
-                        "description": "IANA timezone name. Defaults to Asia/Kolkata.",
-                    }
-                },
-                "required": [],
-            },
-        ),
-    ]
+    try:
+        return await mcp_client.list_tools()
+    except Exception as e:
+        logger.error("Failed to list tools from MCP client: %s", e)
+        raise HTTPException(
+            status_code=503,
+            detail={"code": 503, "message": f"MCP server unavailable: {e}"},
+        )

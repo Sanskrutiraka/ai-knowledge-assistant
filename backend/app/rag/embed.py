@@ -1,27 +1,153 @@
 """Embedding generation using Gemini's embedding model.
 
-Owned by Agent 1 (RAG). This is a stub with the interface contract.
+Owned by Agent 1 (RAG).
+Generates embeddings using the official google-genai SDK, batched, with
+configurable model and dimension (768), retrieval task types for documents and queries,
+per-call timeout, and retry with exponential backoff and jitter on rate limits and
+transient errors.
 """
 
 from __future__ import annotations
+
+import asyncio
+import logging
+import random
+from typing import Any
+
+from google import genai
+from google.genai import types
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+# Singleton client instance
+_client: genai.Client | None = None
+
+
+def get_genai_client() -> genai.Client:
+    """Return the genai client singleton."""
+    global _client
+    if _client is None:
+        _client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    return _client
+
+
+def _is_retryable_error(exc: Exception) -> bool:
+    """Check if exception is a transient error or rate limit eligible for retry."""
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError, ConnectionError)):
+        return True
+
+    err_str = str(exc).lower()
+    retryable_keywords = [
+        "429",
+        "resource_exhausted",
+        "quota",
+        "rate limit",
+        "500",
+        "502",
+        "503",
+        "504",
+        "unavailable",
+        "deadline_exceeded",
+        "timeout",
+        "overloaded",
+    ]
+    return any(keyword in err_str for keyword in retryable_keywords)
+
+
+async def _embed_batch_with_retry(
+    client: genai.Client,
+    texts: list[str],
+    task_type: str,
+    max_retries: int = 5,
+    base_delay: float = 1.0,
+    max_delay: float = 16.0,
+) -> list[list[float]]:
+    """Embed a single batch of texts with retry, backoff, and jitter."""
+    if not texts:
+        return []
+
+    # Format contents as list of Content items for batch embedding
+    contents = [
+        types.Content(parts=[types.Part.from_text(text=t)])
+        for t in texts
+    ]
+
+    config = types.EmbedContentConfig(
+        output_dimensionality=settings.EMBEDDING_DIMENSION,
+        task_type=task_type,
+    )
+
+    last_exc: Exception | None = None
+
+    for attempt in range(max_retries):
+        try:
+            # Per-call timeout
+            response = await asyncio.wait_for(
+                client.aio.models.embed_content(
+                    model=settings.EMBEDDING_MODEL,
+                    contents=contents,
+                    config=config,
+                ),
+                timeout=float(settings.EMBEDDING_TIMEOUT),
+            )
+
+            if not response.embeddings:
+                raise ValueError("Embedding model returned empty embeddings list.")
+
+            return [item.values for item in response.embeddings]
+
+        except Exception as exc:
+            last_exc = exc
+            if attempt < max_retries - 1 and _is_retryable_error(exc):
+                jitter = random.uniform(0.1, 0.75)
+                backoff = min(base_delay * (2 ** attempt) + jitter, max_delay)
+                logger.warning(
+                    "Embedding attempt %d/%d failed with %s. Retrying in %.2fs...",
+                    attempt + 1,
+                    max_retries,
+                    exc,
+                    backoff,
+                )
+                await asyncio.sleep(backoff)
+            else:
+                logger.error("Embedding attempt %d/%d failed: %s", attempt + 1, max_retries, exc)
+                break
+
+    raise RuntimeError(
+        f"Failed to generate embeddings after {max_retries} attempts: {last_exc}"
+    ) from last_exc
 
 
 async def embed_texts(
     texts: list[str],
     task_type: str = "RETRIEVAL_DOCUMENT",
+    batch_size: int = 32,
 ) -> list[list[float]]:
-    """Generate embeddings for a batch of texts using gemini-embedding-2.
+    """Generate embeddings for a batch of texts using Gemini embedding model.
 
     Args:
         texts: List of text strings to embed.
         task_type: "RETRIEVAL_DOCUMENT" for indexing, "RETRIEVAL_QUERY" for search.
-                   With gemini-embedding-2, task instruction prefixing
-                   (e.g. 'task: document retrieval | text: ...' vs 'task: search result | query: ...')
-                   is handled by formatting the input contents.
+        batch_size: Maximum texts per API request.
 
     Returns:
-        List of embedding vectors (each a list of floats with length = EMBEDDING_DIMENSION, 768).
-
-    Uses exponential backoff for rate-limit (429) and transient errors.
+        List of embedding vectors (each length = settings.EMBEDDING_DIMENSION).
     """
-    raise NotImplementedError("Stub — Agent 1 will implement this.")
+    if not texts:
+        return []
+
+    client = get_genai_client()
+    all_embeddings: list[list[float]] = []
+
+    for i in range(0, len(texts), batch_size):
+        batch = texts[i : i + batch_size]
+        batch_embeddings = await _embed_batch_with_retry(
+            client=client,
+            texts=batch,
+            task_type=task_type,
+        )
+        all_embeddings.extend(batch_embeddings)
+
+    return all_embeddings

@@ -127,3 +127,18 @@ Format: **D<N>** – <title> | <date> | <decided by>
 | pytest-asyncio | 1.5.0 | Async test support |
 
 **Source:** PyPI (Verified 2026-11-30)
+
+---
+
+## D12 – Mobile App Architecture & Tab Structure | 2026-11-30 | Mobile Engineer
+
+**Decision:**
+1. Built with official Expo TypeScript template (`expo@~58.1.0`, `expo-router@~58.0.33`, React 19 / React Native 0.88).
+2. Pure native tabs: Chat (`/`), Documents (`/documents`), and Tasks (`/tasks`) using `@expo/vector-icons/Ionicons`.
+3. Configuration: `app.config.ts` reads `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_API_KEY` into `extra` with fallback to `process.env`.
+4. Automated 60-second `/health` polling on connection drop / cold boot for Render free tier sleep.
+5. No heavy state/UI/animation libraries (pure React hooks and typed contracts).
+
+**Rationale:** Fulfills brief §8 and role requirements. Minimal dependencies, strict TypeScript compliance, and native APK preview build readiness via `eas.json`.
+
+**Source:** docs/PROJECT_BRIEF.md, docs/API_CONTRACT.md

@@ -125,3 +125,23 @@ sequenceDiagram
 ├── Dockerfile
 └── render.yaml
 ```
+
+## Inspecting the MCP Server with the Official MCP Inspector
+
+The FastMCP server in `mcp_server/server.py` can be tested and inspected using the official Model Context Protocol Inspector (`@modelcontextprotocol/inspector`):
+
+1. **Prerequisites**: Ensure Node.js (with `npx`) and the Python virtual environment are available.
+2. **Launch command**:
+   ```bash
+   npx @modelcontextprotocol/inspector python mcp_server/server.py
+   ```
+   Or on Windows pointing to the project virtual environment:
+   ```powershell
+   npx @modelcontextprotocol/inspector .\.venv\Scripts\python.exe mcp_server/server.py
+   ```
+3. **Usage in Inspector UI**:
+   - Open the web interface URL displayed in your terminal (typically `http://localhost:5173` or similar).
+   - In the **Tools** tab, verify that `create_task` and `get_current_datetime` appear.
+   - Test `get_current_datetime` with argument `{"timezone": "Asia/Kolkata"}`.
+   - Test `create_task` with arguments `{"title": "Review Annual Leave Policy", "due_date": "2026-12-01"}`.
+

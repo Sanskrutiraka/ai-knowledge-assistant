@@ -8,17 +8,18 @@ so downstream agents can develop against a running server immediately.
 
 from __future__ import annotations
 
+import hmac
 import logging
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-# Config is imported lazily inside lifespan to allow running without
-# a real .env (stubs don't need the database).  For a full run, the
-# settings singleton validates on import.
+from app.config import settings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -30,15 +31,17 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Startup / shutdown hook for the database pool."""
+    """Startup / shutdown hook for MCP client and database pool."""
     logger.info("Starting AI Knowledge Assistant backend...")
-    # In stub mode we skip DB init so the app can start without Postgres.
-    # Agents that implement db.py will uncomment the pool init here.
-    # from app.config import settings
-    # from app.db import init_pool, close_pool
-    # await init_pool(settings.DATABASE_URL)
-    yield
-    # await close_pool()
+    async with AsyncExitStack() as stack:
+        from app.mcp_client import client as mcp_client
+        try:
+            await mcp_client.start_client(stack=stack)
+        except Exception as e:
+            logger.warning("Could not pre-start MCP client in lifespan: %s", e)
+
+        yield
+
     logger.info("Backend shut down.")
 
 
@@ -63,6 +66,29 @@ app.add_middleware(
 
 
 # ---------------------------------------------------------------------------
+# Global error handlers for consistent {error: {code, message}} response
+# ---------------------------------------------------------------------------
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    detail = exc.detail
+    if isinstance(detail, dict) and "code" in detail and "message" in detail:
+        return JSONResponse(status_code=exc.status_code, content={"error": detail})
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": {"code": exc.status_code, "message": str(detail)}},
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"error": {"code": 422, "message": str(exc)}},
+    )
+
+
+# ---------------------------------------------------------------------------
 # API-key middleware (skip /health endpoints and OpenAPI docs)
 # ---------------------------------------------------------------------------
 
@@ -72,10 +98,9 @@ OPEN_PATHS = {"/health", "/health/deps", "/docs", "/openapi.json", "/redoc"}
 @app.middleware("http")
 async def api_key_middleware(request: Request, call_next):  # type: ignore[no-untyped-def]
     if request.url.path not in OPEN_PATHS:
-        # In stub mode, accept a dummy key so curl tests pass easily.
-        expected = "stub-api-key"
         provided = request.headers.get("X-API-Key", "")
-        if provided != expected:
+        expected = settings.API_KEY
+        if not hmac.compare_digest(provided, expected):
             return JSONResponse(
                 status_code=401,
                 content={"error": {"code": 401, "message": "Missing or invalid API key."}},

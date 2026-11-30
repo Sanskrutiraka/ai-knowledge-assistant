@@ -2,8 +2,20 @@
 
 from __future__ import annotations
 
+import os
 import pytest
 from fastapi.testclient import TestClient
+
+from app.config import settings
+
+# A valid dummy API key for test suites
+DUMMY_API_KEY = "test-api-key-12345"
+
+
+@pytest.fixture(autouse=True)
+def override_settings_api_key(monkeypatch):
+    """Ensure settings.API_KEY matches DUMMY_API_KEY in tests."""
+    monkeypatch.setattr(settings, "API_KEY", DUMMY_API_KEY)
 
 
 @pytest.fixture()
@@ -12,5 +24,5 @@ def client() -> TestClient:
     from app.main import app
 
     c = TestClient(app)
-    c.headers.update({"X-API-Key": "stub-api-key"})
+    c.headers.update({"X-API-Key": DUMMY_API_KEY})
     return c

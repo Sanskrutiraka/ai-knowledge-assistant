@@ -1,16 +1,11 @@
-"""Chat endpoint — sends a message to the AI agent (stub implementation)."""
+"""Chat endpoint — sends a message to the AI agent."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
-from app.contracts import (
-    AgentResponse,
-    ChatRequest,
-    SourceRef,
-    ToolCallRecord,
-    TraceStep,
-)
+from app.agent.loop import run_agent
+from app.contracts import AgentResponse, ChatRequest
 
 router = APIRouter(tags=["chat"])
 
@@ -19,29 +14,18 @@ router = APIRouter(tags=["chat"])
 async def chat(request: ChatRequest) -> AgentResponse:
     """Process a user message through the agent loop.
 
-    Stub: returns a fixed RAG-style response matching the API contract.
-    Agent 2 (Agent & MCP) will replace this with the real agent loop.
+    The agent decides whether to search documents (RAG), call MCP tools,
+    or answer directly, running up to MAX_AGENT_STEPS.
+    Returns 503 if MCP or dependencies are unavailable.
     """
-    return AgentResponse(
-        answer=(
-            "According to the HR policy, employees are entitled to 20 days "
-            "of annual leave per year [1]."
-        ),
-        route="rag",
-        sources=[
-            SourceRef(
-                document="hr_policy.pdf",
-                page=5,
-                snippet=(
-                    "All full-time employees are entitled to 20 working days "
-                    "of annual leave..."
-                ),
-                score=0.87,
+    try:
+        return await run_agent(message=request.message, history=request.history)
+    except RuntimeError as e:
+        if "MCP server unavailable" in str(e):
+            raise HTTPException(
+                status_code=503,
+                detail={"code": 503, "message": f"MCP server unavailable: {e}"},
             )
-        ],
-        tool_calls=[],
-        trace=[
-            TraceStep(step=1, decision="User is asking about documents. Calling search_documents."),
-            TraceStep(step=2, decision="Retrieved 5 chunks. Generating answer from context."),
-        ],
-    )
+        raise
+    except Exception as e:
+        raise
