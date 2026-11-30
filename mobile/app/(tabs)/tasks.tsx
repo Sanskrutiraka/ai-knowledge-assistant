@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -7,7 +7,7 @@ import {
   RefreshControl,
   TouchableOpacity,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { executeWithWakeupRetry, listTasks } from '../../services/api';
 import { TaskItem, WakeupState } from '../../types/api';
 import { ServerWakeupBanner } from '../../components/ServerWakeupBanner';
@@ -47,9 +47,11 @@ export default function TasksScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadTasks();
-  }, [loadTasks]);
+  useFocusEffect(
+    useCallback(() => {
+      loadTasks();
+    }, [loadTasks])
+  );
 
   const renderTaskItem = ({ item }: { item: TaskItem }) => {
     return (

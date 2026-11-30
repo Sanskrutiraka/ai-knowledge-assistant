@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
-import { getAppConfig } from '../constants/Config';
+import * as FileSystem from 'expo-file-system/legacy';
+import { getAppConfigAsync } from '../constants/Config';
 import {
   AgentResponse,
   ChatMessage,
@@ -23,11 +24,22 @@ export class ApiError extends Error {
 const WAKEUP_TIMEOUT_SECONDS = 60;
 const POLL_INTERVAL_MS = 2500;
 
+function checkConfiguredUrl(apiBaseUrl: string): void {
+  if (!apiBaseUrl || apiBaseUrl.trim() === '') {
+    throw new ApiError(
+      'No API Base URL is configured. Please tap Settings (gear icon) to set your server URL.',
+      400
+    );
+  }
+}
+
 /**
  * Checks backend health at /health (no auth required).
  */
 export async function getHealth(timeoutMs = 4000): Promise<HealthResponse> {
-  const { apiBaseUrl } = getAppConfig();
+  const { apiBaseUrl } = await getAppConfigAsync();
+  checkConfiguredUrl(apiBaseUrl);
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -87,12 +99,22 @@ export async function executeWithWakeupRetry<T>(
   try {
     return await requestFn();
   } catch (initialErr: unknown) {
+    // If no URL is set or settings error, do NOT poll wakeup
+    const errorStr = String(initialErr).toLowerCase();
+    if (
+      errorStr.includes('no api base url') ||
+      errorStr.includes('settings (gear icon)') ||
+      (initialErr instanceof ApiError && initialErr.code === 400 && errorStr.includes('settings'))
+    ) {
+      throw initialErr;
+    }
+
     const isNetworkOrSpinupError =
       initialErr instanceof TypeError || // fetch network failure
       (initialErr as any)?.name === 'AbortError' ||
       (initialErr instanceof ApiError && [502, 503, 504].includes(initialErr.code)) ||
-      String(initialErr).toLowerCase().includes('network') ||
-      String(initialErr).toLowerCase().includes('failed to fetch');
+      errorStr.includes('network') ||
+      errorStr.includes('failed to fetch');
 
     if (!isNetworkOrSpinupError) {
       throw initialErr;
@@ -143,7 +165,9 @@ async function requestJson<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const { apiBaseUrl, apiKey } = getAppConfig();
+  const { apiBaseUrl, apiKey } = await getAppConfigAsync();
+  checkConfiguredUrl(apiBaseUrl);
+
   const url = `${apiBaseUrl}${endpoint}`;
 
   const headers: Record<string, string> = {
@@ -195,6 +219,7 @@ export async function listDocuments(): Promise<DocumentInfo[]> {
 
 /**
  * POST /documents - Upload a PDF or TXT document (multipart/form-data)
+ * Uses FileSystem.uploadAsync on Native to avoid FormData issues on modern Expo/React Native.
  */
 export async function uploadDocument(
   fileUri: string,
@@ -202,55 +227,77 @@ export async function uploadDocument(
   mimeType: string,
   fileBlob?: Blob
 ): Promise<DocumentInfo> {
-  const { apiBaseUrl, apiKey } = getAppConfig();
+  const { apiBaseUrl, apiKey } = await getAppConfigAsync();
+  checkConfiguredUrl(apiBaseUrl);
+
   const url = `${apiBaseUrl}/documents`;
 
-  const formData = new FormData();
-
   if (Platform.OS === 'web') {
+    const formData = new FormData();
     if (fileBlob) {
       formData.append('file', fileBlob, filename);
     } else {
-      // Fetch local blob uri on web
       const res = await fetch(fileUri);
       const blob = await res.blob();
       formData.append('file', blob, filename);
     }
-  } else {
-    // React Native native file object
-    formData.append('file', {
-      uri: fileUri,
-      name: filename,
-      type: mimeType || (filename.endsWith('.txt') ? 'text/plain' : 'application/pdf'),
-    } as any);
-  }
 
-  const headers: Record<string, string> = {};
-  if (apiKey) {
-    headers['X-API-Key'] = apiKey;
-  }
-  // Note: Do not set Content-Type header so fetch adds boundary automatically
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: formData,
-  });
-
-  if (!response.ok) {
-    let errorMsg = `Upload failed with status ${response.status}`;
-    try {
-      const errorJson = await response.json();
-      if (errorJson?.error?.message) {
-        errorMsg = errorJson.error.message;
-      }
-    } catch {
-      // Ignore json parse error
+    const headers: Record<string, string> = {};
+    if (apiKey) {
+      headers['X-API-Key'] = apiKey;
     }
-    throw new ApiError(errorMsg, response.status);
-  }
 
-  return (await response.json()) as DocumentInfo;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    const isJson = (response.headers.get('content-type') || '').includes('application/json');
+    const data = isJson ? await response.json() : null;
+
+    if (!response.ok) {
+      const errorMsg = data?.error?.message || `Upload failed with status ${response.status}`;
+      throw new ApiError(errorMsg, response.status);
+    }
+
+    return data as DocumentInfo;
+  } else {
+    // Native (Android / iOS): Use FileSystem.uploadAsync with multipart
+    const headers: Record<string, string> = {};
+    if (apiKey) {
+      headers['X-API-Key'] = apiKey;
+    }
+
+    const uploadResult = await FileSystem.uploadAsync(url, fileUri, {
+      httpMethod: 'POST',
+      uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+      fieldName: 'file',
+      mimeType: mimeType || (filename.endsWith('.txt') ? 'text/plain' : 'application/pdf'),
+      headers,
+    });
+
+    const status = uploadResult.status;
+    let responseData: any = null;
+    try {
+      responseData = JSON.parse(uploadResult.body);
+    } catch {
+      responseData = uploadResult.body;
+    }
+
+    // 200 (Duplicate / Idempotent) and 201 (Created) both indicate success
+    if (status >= 200 && status < 300) {
+      return responseData as DocumentInfo;
+    }
+
+    let errorMsg = `Upload failed with status ${status}`;
+    if (responseData?.error?.message) {
+      errorMsg = responseData.error.message;
+    } else if (typeof responseData === 'string' && responseData.length > 0) {
+      errorMsg = responseData;
+    }
+    throw new ApiError(errorMsg, status);
+  }
 }
 
 /**

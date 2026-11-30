@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   StyleSheet,
   View,
@@ -10,8 +10,9 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { executeWithWakeupRetry, sendChat } from '../../services/api';
+import { getAppConfigAsync } from '../../constants/Config';
 import { ChatEntry, ChatMessage, WakeupState } from '../../types/api';
 import { ServerWakeupBanner } from '../../components/ServerWakeupBanner';
 import { SourceChips } from '../../components/SourceChips';
@@ -37,6 +38,15 @@ export default function ChatScreen() {
     secondsElapsed: 0,
     message: '',
   });
+  const [hasConfigUrl, setHasConfigUrl] = useState<boolean>(true);
+
+  useFocusEffect(
+    useCallback(() => {
+      getAppConfigAsync().then((cfg) => {
+        setHasConfigUrl(!!cfg.apiBaseUrl && cfg.apiBaseUrl.trim() !== '');
+      });
+    }, [])
+  );
 
   const flatListRef = useRef<FlatList>(null);
 
@@ -159,6 +169,18 @@ export default function ChatScreen() {
     >
       <ServerWakeupBanner state={wakeupState} />
 
+      {!hasConfigUrl && (
+        <TouchableOpacity
+          style={styles.noUrlBanner}
+          onPress={() => router.push('/modal')}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.noUrlBannerText}>
+            ⚙️ No API Base URL configured. Tap here to open Settings and set your server address.
+          </Text>
+        </TouchableOpacity>
+      )}
+
       {messages.length === 0 ? (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyTitle}>AI Knowledge Assistant</Text>
@@ -233,6 +255,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f8fafc',
+  },
+  noUrlBanner: {
+    backgroundColor: '#fef3c7',
+    borderBottomWidth: 1,
+    borderBottomColor: '#fde68a',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  noUrlBannerText: {
+    color: '#92400e',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 16,
   },
   emptyContainer: {
     flex: 1,

@@ -27,6 +27,7 @@ from app.contracts import (
     ToolCallRecord,
     TraceStep,
 )
+from app.llm_retry import LLMUnavailableError, call_with_retry_and_fallback
 from app.mcp_client import client as mcp_client
 
 logger = logging.getLogger(__name__)
@@ -204,46 +205,60 @@ async def run_agent(
     )
 
     final_answer = ""
+    fallback_used = False
 
     while step_num <= max_steps:
-        # Step execution with timeout
-        try:
-            # Check if generate_content is coroutine (async) or regular method
+        # Step execution with retry, backoff, and fallback
+        async def _call_model(model_name: str) -> Any:
             gen_fn = client.models.generate_content
             if asyncio.iscoroutinefunction(gen_fn):
-                response = await asyncio.wait_for(
+                return await asyncio.wait_for(
                     gen_fn(
-                        model=settings.LLM_MODEL,
+                        model=model_name,
                         contents=contents,
                         config=config,
                     ),
                     timeout=settings.LLM_TIMEOUT,
                 )
             else:
-                response = await asyncio.wait_for(
+                return await asyncio.wait_for(
                     asyncio.to_thread(
                         gen_fn,
-                        model=settings.LLM_MODEL,
+                        model=model_name,
                         contents=contents,
                         config=config,
                     ),
                     timeout=settings.LLM_TIMEOUT,
                 )
+
+        def _on_fallback():
+            nonlocal fallback_used
+            if not fallback_used:
+                fallback_used = True
+                trace.append(
+                    TraceStep(
+                        step=step_num,
+                        decision="primary model unavailable, used fallback",
+                    )
+                )
+
+        try:
+            response = await call_with_retry_and_fallback(
+                execute_fn=_call_model,
+                primary_model=settings.LLM_MODEL,
+                fallback_model=settings.LLM_FALLBACK_MODEL,
+                on_fallback_used=_on_fallback,
+            )
         except Exception as e:
             logger.error("LLM call failed at step %d: %s", step_num, e)
             trace.append(
                 TraceStep(
                     step=step_num,
-                    decision=f"LLM call failed: {e}. Returning safe error message.",
+                    decision=f"LLM call failed: {e}.",
                 )
             )
-            return AgentResponse(
-                answer="I encountered an issue processing your request. Please try again later.",
-                route=route,
-                sources=sources,
-                tool_calls=tool_calls,
-                trace=trace,
-            )
+            # Re-raise so the API layer returns 503 instead of a 200 apology
+            raise LLMUnavailableError(str(e)) from e
 
         # Inspect response for function calls
         function_calls = response.function_calls if hasattr(response, "function_calls") else None

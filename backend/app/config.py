@@ -31,6 +31,10 @@ class Settings(BaseSettings):
         "gemini-3.5-flash-lite",
         description="Gemini chat model name (e.g. gemini-3.5-flash-lite, gemini-3.8-flash).",
     )
+    LLM_FALLBACK_MODEL: str = Field(
+        "gemini-3.8-flash",
+        description="Fallback Gemini chat model name if primary fails with retryable error.",
+    )
     EMBEDDING_MODEL: str = Field(
         "gemini-embedding-2",
         description="Gemini embedding model name.",

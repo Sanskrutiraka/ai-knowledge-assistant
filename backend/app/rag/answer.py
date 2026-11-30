@@ -16,6 +16,7 @@ from google import genai
 
 from app.config import settings
 from app.contracts import AnswerWithSources, RetrievedChunk, SourceRef
+from app.llm_retry import LLMUnavailableError, call_with_retry_and_fallback
 from app.rag.embed import get_genai_client
 
 logger = logging.getLogger(__name__)
@@ -96,21 +97,44 @@ async def generate_answer(
     prompt = build_grounded_prompt(clean_question, chunks)
     c = client or get_genai_client()
 
-    try:
-        response = await asyncio.wait_for(
-            c.aio.models.generate_content(
-                model=settings.LLM_MODEL,
+    async def _call_model(model_name: str) -> Any:
+        # Check whether c has .aio or direct models
+        if hasattr(c, "aio") and hasattr(c.aio, "models"):
+            return await asyncio.wait_for(
+                c.aio.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                ),
+                timeout=float(settings.LLM_TIMEOUT),
+            )
+        gen_fn = c.models.generate_content
+        if asyncio.iscoroutinefunction(gen_fn):
+            return await asyncio.wait_for(
+                gen_fn(
+                    model=model_name,
+                    contents=prompt,
+                ),
+                timeout=float(settings.LLM_TIMEOUT),
+            )
+        return await asyncio.wait_for(
+            asyncio.to_thread(
+                gen_fn,
+                model=model_name,
                 contents=prompt,
             ),
             timeout=float(settings.LLM_TIMEOUT),
         )
+
+    try:
+        response = await call_with_retry_and_fallback(
+            execute_fn=_call_model,
+            primary_model=settings.LLM_MODEL,
+            fallback_model=settings.LLM_FALLBACK_MODEL,
+        )
         answer_text = response.text.strip() if response.text else ""
     except Exception as exc:
         logger.error("Failed to generate answer from Gemini: %s", exc)
-        return AnswerWithSources(
-            answer="Error: Failed to generate answer from context.",
-            sources=[],
-        )
+        raise LLMUnavailableError(str(exc)) from exc
 
     if not answer_text or NOT_FOUND_MESSAGE.lower() in answer_text.lower():
         return AnswerWithSources(answer=NOT_FOUND_MESSAGE, sources=[])

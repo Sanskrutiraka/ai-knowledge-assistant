@@ -18,6 +18,20 @@ export default function TabLayout() {
         tabBarStyle: {
           borderTopColor: '#e2e8f0',
         },
+        headerRight: () => (
+          <Link href="/modal" asChild>
+            <Pressable style={styles.headerButton} accessibilityLabel="Settings">
+              {({ pressed }) => (
+                <Ionicons
+                  name="settings-outline"
+                  size={23}
+                  color="#2563eb"
+                  style={{ opacity: pressed ? 0.5 : 1 }}
+                />
+              )}
+            </Pressable>
+          </Link>
+        ),
       }}>
       <Tabs.Screen
         name="index"
@@ -26,20 +40,6 @@ export default function TabLayout() {
           tabBarLabel: 'Chat',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="chatbubbles-outline" size={size || 24} color={color as string} />
-          ),
-          headerRight: () => (
-            <Link href="/modal" asChild>
-              <Pressable style={styles.headerButton}>
-                {({ pressed }) => (
-                  <Ionicons
-                    name="information-circle-outline"
-                    size={24}
-                    color="#2563eb"
-                    style={{ opacity: pressed ? 0.5 : 1 }}
-                  />
-                )}
-              </Pressable>
-            </Link>
           ),
         }}
       />

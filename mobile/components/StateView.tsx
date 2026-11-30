@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, View, Text, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 
 interface StateViewProps {
   loading?: boolean;
@@ -22,6 +23,8 @@ export function StateView({
   emptySubtext,
   children,
 }: StateViewProps) {
+  const router = useRouter();
+
   if (loading) {
     return (
       <View style={styles.centerContainer}>
@@ -32,17 +35,36 @@ export function StateView({
   }
 
   if (error) {
+    const isSettingsError =
+      error.toLowerCase().includes('settings') ||
+      error.toLowerCase().includes('no api base url') ||
+      error.toLowerCase().includes('gear icon');
+
     return (
       <View style={styles.centerContainer}>
-        <View style={styles.errorIconCircle}>
-          <Text style={styles.errorIconText}>!</Text>
+        <View style={[styles.errorIconCircle, isSettingsError && styles.settingsIconCircle]}>
+          <Text style={[styles.errorIconText, isSettingsError && styles.settingsIconText]}>
+            {isSettingsError ? '⚙️' : '!'}
+          </Text>
         </View>
-        <Text style={styles.errorTitle}>Something went wrong</Text>
+        <Text style={styles.errorTitle}>
+          {isSettingsError ? 'Configuration Required' : 'Something went wrong'}
+        </Text>
         <Text style={styles.errorMessage}>{error}</Text>
-        {onRetry && (
-          <TouchableOpacity style={styles.retryButton} onPress={onRetry} activeOpacity={0.8}>
-            <Text style={styles.retryButtonText}>Retry</Text>
+        {isSettingsError ? (
+          <TouchableOpacity
+            style={styles.settingsButton}
+            onPress={() => router.push('/modal')}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.buttonText}>Open Settings</Text>
           </TouchableOpacity>
+        ) : (
+          onRetry && (
+            <TouchableOpacity style={styles.retryButton} onPress={onRetry} activeOpacity={0.8}>
+              <Text style={styles.buttonText}>Retry</Text>
+            </TouchableOpacity>
+          )
         )}
       </View>
     );
@@ -81,10 +103,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
+  settingsIconCircle: {
+    backgroundColor: '#eff6ff',
+  },
   errorIconText: {
     fontSize: 22,
     fontWeight: 'bold',
     color: '#dc2626',
+  },
+  settingsIconText: {
+    fontSize: 20,
   },
   errorTitle: {
     fontSize: 16,
@@ -106,7 +134,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     borderRadius: 8,
   },
-  retryButtonText: {
+  settingsButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 10,
+    paddingHorizontal: 22,
+    borderRadius: 8,
+  },
+  buttonText: {
     color: '#ffffff',
     fontSize: 14,
     fontWeight: '600',
