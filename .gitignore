@@ -1,0 +1,62 @@
+# ============================================================
+# .gitignore — AI Knowledge Assistant
+# ============================================================
+
+# --- Environment & secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# --- Virtual environments ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- IDE ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# --- Node / Mobile ---
+node_modules/
+.expo/
+*.jks
+*.keystore
+*.apk
+*.aab
+*.ipa
+
+# --- Testing ---
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+
+# --- Caches ---
+.cache/
+*.log
+
+# --- Build outputs ---
+*.tar.gz
+*.zip
+
+# --- Keys and credentials ---
+*.pem
+*.key
+*.crt
+service-account*.json
