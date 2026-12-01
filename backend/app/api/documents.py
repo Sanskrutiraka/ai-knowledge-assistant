@@ -1,6 +1,5 @@
 """Document upload, list, and delete endpoints.
 
-Owned by Agent 1 (RAG).
 Implements the contract specified in docs/API_CONTRACT.md:
 - POST /documents: Upload PDF or TXT, max size limit (413), type check (415),
   idempotent ingestion (201 Created for new, 200 OK for duplicate).

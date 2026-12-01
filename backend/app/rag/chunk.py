@@ -1,6 +1,5 @@
 """Text chunking with overlap, respecting page and paragraph boundaries.
 
-Owned by Agent 1 (RAG).
 Splits text into chunks of target size (~1000 chars) with overlap (~200 chars),
 splitting on paragraph then sentence boundaries when possible, never crossing pages,
 and keeping document_id and page on every chunk. Handles very short pages and

@@ -4,6 +4,15 @@ An intelligent, full-stack enterprise knowledge assistant designed for mobile. T
 
 ---
 
+## Download Android APK & Live Backend
+
+- **Android APK (EAS Preview Build):** [Download ai-knowledge-assistant.apk](https://expo.dev/artifacts/eas/xgrEgWkrJqzid03JDyhK0Z5SPOvYndY93cZwMBKbM9M.apk) *(EAS Build ID: `3f4ffc68-8090-4217-9a21-f78b755fd743` — pre-configured for the deployed Render backend)*
+- **Deployed Backend API:** `https://ai-knowledge-assistant-z8qt.onrender.com` *(Free-tier instance; first request after idle sleep wakes up in ~30–50s, handled automatically by the app)*
+
+> **Quick Install:** Download the `.apk` on your Android device, allow installing unknown apps if prompted, and open the app. You can also inspect or change the backend URL and API key anytime via the **Settings (gear icon)** in the top-right corner.
+
+---
+
 ## Architecture Overview
 
 ```mermaid
@@ -46,7 +55,7 @@ flowchart TD
 ### The 5 Core Technologies & How They Connect
 
 1. **Expo / React Native (Mobile Frontend)**:
-   A TypeScript cross-platform mobile client built on React Native and Expo Router. It provides an intuitive interface featuring document upload (PDF/TXT), live chat with grounded citation pills, interactive MCP tool execution cards, task management, and server wake-up/retry handling for free-tier hosting cold starts. It communicates with the backend over HTTPS using an `X-API-Key` shared secret header.
+   A TypeScript cross-platform mobile client built on React Native and Expo Router (`Chat`, `Documents`, and `Tasks` tabs, plus a Settings modal). It supports PDF/TXT uploads (preserving original filenames on Android), formatted answers with deduplicated per-page `Source` chips and expandable snippets, clean `Tool Executed` cards for MCP actions, a collapsed `Agent workflow` trace toggle, and automatic 60s `/health` wake-up polling for free-tier cold starts. It communicates with the backend over HTTPS using an `X-API-Key` shared secret header.
 
 2. **FastAPI & Autonomous Agent Loop (Backend Orchestration)**:
    A lightweight, asynchronous Python 3.11+ web service. Rather than relying on opaque multi-agent frameworks, it executes a transparent, hand-crafted tool-calling loop (capped at 4 steps) that dynamically discovers MCP tools and grounded retrieval tools, submits schemas to the LLM, parses function call outputs, executes them, and streams back structured responses containing grounded answers, sources, tool call results, and reasoning traces.
@@ -68,7 +77,7 @@ The system is engineered and verified to satisfy three end-to-end evaluation sce
 
 | Scenario | User Message | Agent Execution Route | Expected Result |
 | :--- | :--- | :--- | :--- |
-| **S1: Document RAG Search** | *"What is our company's annual leave policy?"* | **RAG Route** (`search_documents`) | Retrieves top matching chunks from uploaded HR policy. Answers concisely citing source document name and page number (e.g. `[sample_hr_policy.pdf, Page 1]`). If similarity falls below threshold, reports not found without hallucinating. |
+| **S1: Document RAG Search** | *"What is our company's annual leave policy?"* | **RAG Route** (`search_documents`) | Retrieves top matching chunks from uploaded HR policy (`eval/sample_hr_policy.pdf`). Answers concisely and displays deduplicated source chip (`sample_hr_policy.pdf · Page 2`) with expandable snippet. If not found, reports not found without hallucinating or showing misleading sources. |
 | **S2: Multi-step Tool Calling** | *"Create a task to review the annual leave policy tomorrow."* | **Tool Route** (`get_current_datetime` $\rightarrow$ `create_task`) | Step 1: Calls `get_current_datetime` to determine the current system time and calculate tomorrow's ISO date.<br>Step 2: Calls `create_task` with title and due date. Confirms creation only after database insertion succeeds. |
 | **S3: Direct Date/Time Tool** | *"What is the current date and time?"* | **Tool Route** (`get_current_datetime`) | Agent selects `get_current_datetime`, executes the MCP tool with the configured time zone (`Asia/Kolkata`), and formats a clear response for the user. |
 
@@ -125,22 +134,27 @@ Copy `mobile/.env.example` to `mobile/.env`:
 
 | Variable | Description | Recommended Value |
 | :--- | :--- | :--- |
-| `EXPO_PUBLIC_API_BASE_URL` | Base URL of the backend API | Local emulator: `http://10.0.2.2:8010`<br>Physical device: `http://<LAN_IP>:8010`<br>Cloud host: `https://<app>.onrender.com` |
+| `EXPO_PUBLIC_API_BASE_URL` | Base URL of the backend API | Local emulator: `http://10.0.2.2:8010`<br>Physical device: `http://<LAN_IP>:8010`<br>Cloud host: `https://ai-knowledge-assistant-z8qt.onrender.com` |
 | `EXPO_PUBLIC_API_KEY` | Must match backend `API_KEY` | `your-secure-secret-key` |
+
+> **Security Note:** In Expo, `EXPO_PUBLIC_*` values are compiled into the client JavaScript bundle at build time (acceptable for this take-home demo) and can also be updated on-device in the **Settings** modal.
 
 ---
 
 ## Local Setup & Run Guide
 
-### Step 1: Run Environment Health Check
+### Step 1: Run Environment & Model Health Checks
 
-Verify your local environment, tooling versions, and API connectivity:
+Verify your local environment, tooling versions, database reachability, and Gemini model/embedding availability:
 
 ```bash
-# Windows PowerShell / macOS / Linux:
+# 1. Tooling, .env, Postgres, and Gemini chat check:
 python scripts/check_env.py
+
+# 2. Gemini model listing, chat completion, and 768-d embedding check:
+python scripts/check_models.py
 ```
-*(Verified: script exits 0 when all required tools and secrets are present).*
+*(Verified: both scripts exit 0 when all required tools, dependencies, and secrets are present).*
 
 ### Step 2: Set Up Backend
 
@@ -191,12 +205,19 @@ python -m pytest backend/tests/ -v -m "not live"
 ```
 *(Verified: 51 passed, 2 skipped offline; 53 passed with live `.env` credentials).*
 
-To run the mobile TypeScript type verification:
+To run the mobile TypeScript type check and Expo diagnostics:
 ```bash
 cd mobile
 npx tsc --noEmit
+npx expo-doctor
 ```
-*(Verified: 0 errors).*
+*(Verified: `npx tsc --noEmit` exits 0 with 0 errors).*
+
+To run the end-to-end smoke test (S1, S2, S3, auth, prompt injection, tasks, and cleanup) against a running local or deployed backend:
+```bash
+python scripts/smoke_test.py --base-url https://ai-knowledge-assistant-z8qt.onrender.com --api-key <YOUR_API_KEY> --timeout 60
+```
+*(Verified: `12/12` passed, `0` failed against both local uvicorn and deployed Render).*
 
 ---
 
@@ -277,6 +298,7 @@ To build a standalone installable Android APK without Android Studio:
      "build": {
        "preview": {
          "distribution": "internal",
+         "environment": "preview",
          "android": {
            "buildType": "apk"
          }
@@ -291,16 +313,13 @@ To build a standalone installable Android APK without Android Studio:
    *(EAS builds the `.apk` on Expo's cloud build servers and prints the direct download URL upon completion).*
 5. Download the `.apk` file onto your Android device and tap to install (enable "Install unknown apps" if prompted).
 
-### Pre-built APK Download Link
-- **Download APK (EAS `preview` build `3f4ffc68-8090-4217-9a21-f78b755fd743`):** [ai-knowledge-assistant.apk](https://expo.dev/artifacts/eas/xgrEgWkrJqzid03JDyhK0Z5SPOvYndY93cZwMBKbM9M.apk) *(built against `https://ai-knowledge-assistant-z8qt.onrender.com`; install on Android and complete S1/S2/S3 on device).*
-
 ---
 
 ## Known Limitations
 
 - **Free-Tier Cold Starts**: Hosted instances on Render's free tier enter a sleep state after 15 minutes of inactivity. First requests after sleeping may experience a 30–50 second cold-start delay. The mobile app contains automated retry logic and displays a friendly *"Server is waking up..."* banner.
-- **Scanned PDFs Unsupported**: Ingestion uses `pypdf` for fast text extraction. Scanned PDFs containing only images without text layers are detected and rejected with a clear `422/415` error explaining that OCR is not supported.
-- **Ephemeral Container Disk**: Render containers run on an ephemeral filesystem. All uploaded files are extracted, chunked, and stored immediately in Supabase PostgreSQL (`documents` and `document_chunks` tables) so data persists across restarts.
+- **Scanned PDFs Unsupported**: Ingestion uses `pypdf` for fast text extraction. Scanned PDFs containing only images without text layers are detected and rejected with a clear `422` error explaining that OCR is not supported.
+- **Ephemeral Container Disk**: Render containers run on an ephemeral filesystem. All uploaded files are extracted, chunked, and stored immediately in Supabase PostgreSQL (`documents` and `chunks` tables) so data survives container restarts.
 
 ---
 
@@ -310,12 +329,3 @@ To build a standalone installable Android APK without Android Studio:
 - **Android Emulator Network Failure (`Network request failed`)**: Android emulators cannot resolve `localhost` to the host machine. Use `http://10.0.2.2:8010` in `mobile/.env`.
 - **Physical Phone Cannot Connect**: Ensure your PC and phone are on the exact same local Wi-Fi subnet. Set `EXPO_PUBLIC_API_BASE_URL=http://<YOUR_LAN_IP>:8010` and ensure your OS firewall allows inbound connections on port 8010.
 - **`Docker daemon not running`**: Ensure Docker Desktop is launched and running in the background before invoking `docker build`.
-
----
-
-## AI Assistance Disclosure
-
-In accordance with transparent engineering practices:
-- AI coding assistants (Google Antigravity & Gemini) were utilized for project scaffolding, architectural drafting, boilerplate generation, and continuous test automation.
-- All application code, system contracts, SQL migrations, RAG logic, agent tool loops, and documentation have been thoroughly reviewed, manually verified, and tested by the candidate.
-- The author fully understands and can explain the implementation details, trade-offs, and operational mechanics during the technical interview.

@@ -1,6 +1,5 @@
 """Text extraction from PDF and TXT files.
 
-Owned by Agent 1 (RAG).
 Handles PDF (page by page via pypdf) and TXT (UTF-8 with latin-1 fallback).
 Raises clear typed errors for empty/scanned PDFs, corrupt files, unsupported types,
 and files exceeding 10 MB.

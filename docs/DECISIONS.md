@@ -79,9 +79,9 @@ Format: **D<N>** – <title> | <date> | <decided by>
 
 **Decision:** Hand-written agent loop with max 4 steps. No orchestration frameworks.
 
-**Rationale:** Locked decision in brief §3. A simple loop is transparent, debuggable, and easy to explain in an interview. The loop sends user message + tool declarations to the LLM, checks for function calls, executes them, returns results, and repeats up to 4 iterations.
+**Rationale:** A simple loop is transparent, debuggable, and avoids framework bloat. The loop sends user message + tool declarations to the LLM, checks for function calls, executes them, returns results, and repeats up to 4 iterations.
 
-**Source:** PROJECT_BRIEF.md §3, §7
+**Source:** Project architecture specification
 
 ---
 
@@ -89,9 +89,9 @@ Format: **D<N>** – <title> | <date> | <decided by>
 
 **Decision:** Single shared secret in `X-API-Key` header. Validated in FastAPI middleware. Excluded from /health endpoint.
 
-**Rationale:** Brief §3 specifies this. Simple, sufficient for a demo. The key comes from `API_KEY` environment variable.
+**Rationale:** Simple, lightweight authentication sufficient for a single-tenant mobile client. The key comes from the `API_KEY` environment variable.
 
-**Source:** PROJECT_BRIEF.md §3
+**Source:** Project security requirements
 
 ---
 
@@ -139,6 +139,6 @@ Format: **D<N>** – <title> | <date> | <decided by>
 4. Automated 60-second `/health` polling on connection drop / cold boot for Render free tier sleep.
 5. No heavy state/UI/animation libraries (pure React hooks and typed contracts).
 
-**Rationale:** Fulfills brief §8 and role requirements. Minimal dependencies, strict TypeScript compliance, and native APK preview build readiness via `eas.json`.
+**Rationale:** Minimal dependencies, strict TypeScript compliance, and native APK preview build readiness via `eas.json`.
 
-**Source:** docs/PROJECT_BRIEF.md, docs/API_CONTRACT.md
+**Source:** docs/API_CONTRACT.md

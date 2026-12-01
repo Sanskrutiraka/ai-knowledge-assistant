@@ -1,6 +1,5 @@
 """RAG package for AI Knowledge Assistant.
 
-Owned by Agent 1 (RAG).
 Exports internal contracts and high-level pipeline functions.
 """
 

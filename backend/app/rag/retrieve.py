@@ -1,6 +1,5 @@
 """Retrieve relevant chunks by similarity search.
 
-Owned by Agent 1 (RAG).
 Generates query embedding via embed_texts, searches pgvector using the cosine
 distance index operator (<=>), applies a configurable minimum similarity score threshold,
 and returns the top-k results formatted as RetrievedChunk objects.

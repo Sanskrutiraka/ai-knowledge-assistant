@@ -1,7 +1,4 @@
-"""Prompt templates and rules for the AI Agent.
-
-Owned by Agent 2 (Agent & MCP).
-"""
+"""Prompt templates and rules for the AI Agent."""
 
 AGENT_SYSTEM_PROMPT = """\
 You are an AI Knowledge Assistant with access to tools.

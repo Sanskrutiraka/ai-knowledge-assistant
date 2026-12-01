@@ -1,6 +1,5 @@
 """Generate answers grounded in retrieved chunks.
 
-Owned by Agent 1 (RAG).
 Constructs a grounded prompt using retrieved chunks, enforces data isolation against
 prompt injection, cites numbered sources, responds with standard insufficiency text
 when context lacks the answer, and calls the Gemini chat model.

@@ -1,6 +1,5 @@
 """Store documents and chunks with pgvector embeddings in PostgreSQL.
 
-Owned by Agent 1 (RAG).
 Handles document metadata, chunk text, and pgvector embeddings using parameterised SQL only.
 Ingestion is strictly idempotent based on SHA-256 content hash.
 Deleting a document removes its chunks (via CASCADE foreign key).

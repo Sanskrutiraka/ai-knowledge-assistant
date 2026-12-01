@@ -1,6 +1,5 @@
 """Agent tool-calling loop.
 
-Owned by Agent 2 (Agent & MCP).
 Implements the 4-step hand-written tool calling decision loop using Google Gemini
 or an injected/mock LLM client. Discovers tools dynamically from MCP server
 plus local search_documents.

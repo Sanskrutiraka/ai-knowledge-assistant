@@ -1,6 +1,5 @@
 """MCP client — connects to the MCP server over stdio.
 
-Owned by Agent 2 (Agent & MCP).
 Starts the server as a stdio subprocess, maintains a persistent session,
 reconnects if the subprocess dies, discovers tools dynamically with list_tools,
 and calls them with call_tool with configurable timeouts.

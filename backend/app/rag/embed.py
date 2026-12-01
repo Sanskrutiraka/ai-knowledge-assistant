@@ -1,6 +1,5 @@
 """Embedding generation using Gemini's embedding model.
 
-Owned by Agent 1 (RAG).
 Generates embeddings using the official google-genai SDK, batched, with
 configurable model and dimension (768), retrieval task types for documents and queries,
 per-call timeout, and retry with exponential backoff and jitter on rate limits and

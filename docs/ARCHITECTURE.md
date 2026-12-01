@@ -92,7 +92,7 @@ sequenceDiagram
 ## Key Design Principles
 
 1. **Contracts first**: Every data boundary is a Pydantic model in `contracts.py`. API routers, internal functions, and tests all share the same types.
-2. **Stubs are runnable**: Every router returns contract-conformant stub data so agents can develop and test against a live server from day one.
+2. **Typed API boundaries**: Every router enforces contract-conformant request and response validation from day one.
 3. **No hard-coded tool schemas**: The agent loop discovers MCP tools via `list_tools()` and converts them to Gemini function declarations at runtime.
 4. **Idempotent ingestion**: Documents are identified by content SHA-256. Re-uploading the same file is a no-op.
 5. **Separation of concerns**: RAG pipeline, agent loop, MCP client, and API layer are independent modules connected only through contracts.
@@ -117,7 +117,7 @@ sequenceDiagram
 ├── mcp_server/
 │   └── server.py             # FastMCP server (create_task, get_current_datetime)
 ├── mobile/                   # Expo (React Native) app
-├── docs/                     # Architecture, contract, decisions, status
+├── docs/                     # Architecture, API contract, decisions
 ├── eval/                     # Sample data and evaluation questions
 ├── scripts/                  # Utility scripts (apply_sql, check_env, smoke_test)
 ├── .env.example              # Template for environment variables

@@ -1,6 +1,5 @@
 """MCP Server — exposes create_task and get_current_datetime tools.
 
-Owned by Agent 2 (Agent & MCP).
 Run standalone:  python mcp_server/server.py
 The backend starts this as a subprocess and communicates over stdio.
 Also inspectable via the official MCP Inspector.

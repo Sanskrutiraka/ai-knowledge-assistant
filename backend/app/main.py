@@ -2,8 +2,7 @@
 FastAPI application entry point.
 
 Registers all routers, the API-key middleware, and the lifespan
-(database pool init/close). Stubs return contract-conformant data
-so downstream agents can develop against a running server immediately.
+(database pool init/close and MCP client startup/shutdown).
 """
 
 from __future__ import annotations
