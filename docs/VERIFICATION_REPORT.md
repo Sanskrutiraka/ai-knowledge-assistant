@@ -6,7 +6,7 @@
 
 ## 1. Verdict
 
-**NO-GO (Pending Physical Device Test & Render Redeploy Check).** The deployed Render backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) passes all `12/12` steps of `scripts/smoke_test.py`, the Android `.apk` has been built via EAS Build (`22c8499f-3380-47b6-a9fe-cdd8bca65364`, configured against the Render URL), and the old API key (`NUqY01...pPRUo`) has been scrubbed from `mobile/.env.example` across the entire git history (`0` remaining occurrences) and pushed with all P0 fixes to `origin/main`. Two items cannot be verified from a headless workstation and remain for final sign-off before flipping the verdict to **GO**: (1) confirming Render finished redeploying the pushed P0 commit (specifically the sanitized `422` handler), and (2) installing the built `.apk` on a real Android phone and running S1, S2, and S3 end-to-end on the device.
+**NO-GO (Pending Physical Android Device Test Only).** The deployed Render backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) has auto-redeployed our P0 fixes (confirmed sanitized HTTP `422` response) and passes all `12/12` steps of `scripts/smoke_test.py`. The Android `.apk` has been built via EAS Build (`22c8499f-3380-47b6-a9fe-cdd8bca65364`, configured against the Render URL), and the old API key (`NUqY01...pPRUo`) has been scrubbed from `mobile/.env.example` across the entire git history (`0` remaining occurrences) and pushed to `origin/main`. Only one item cannot be verified from a headless workstation and remains before flipping the verdict to **GO**: installing the built `.apk` on a real Android phone and running S1, S2, and S3 end-to-end on the device (covering F1, F8, F11, and F12 on mobile).
 
 ---
 
@@ -255,7 +255,7 @@ Captured directly from running `uvicorn app.main:app --app-dir backend` against 
 | Full Pytest Suite (with `.env` live credentials) | `.\.venv\Scripts\python.exe -m pytest backend/tests/ -v` | **53 passed in 99.57s** | Includes `test_live_full_scenario_workflow` and `test_live_rag_integration`. |
 | Offline Pytest Suite (`not live`) | `.\.venv\Scripts\python.exe -m pytest backend/tests/ -v -m "not live"` | **51 passed, 2 skipped in 57.11s** | Run in sandboxed offline mode. |
 | Local Smoke Test | `.\.venv\Scripts\python.exe scripts/smoke_test.py --base-url http://127.0.0.1:8017 --api-key <redacted>` | **12/12 passed, 0 failed** | Exit code 0 against live `uvicorn`. |
-| Deployed Smoke Test | `.\.venv\Scripts\python.exe scripts/smoke_test.py --base-url https://ai-knowledge-assistant-z8qt.onrender.com --api-key <redacted> --timeout 60` | **12/12 passed, 0 failed** | Woke Render on attempt 2 (`/health` 200, `/health/deps` 200 all `ok`). Note: `POST /chat` 422 check on Render confirmed Render is still running commit `3839f30` (pre-P0-fix). |
+| Deployed Smoke Test | `.\.venv\Scripts\python.exe scripts/smoke_test.py --base-url https://ai-knowledge-assistant-z8qt.onrender.com --api-key <redacted> --timeout 60` | **12/12 passed, 0 failed** | Verified post-push on redeployed Render (`a5797e6`): `/health` 200, `/health/deps` 200 all `ok`, sanitized `422` (`body.message: String should have at least 1 character`), and `12/12` smoke test pass. |
 | Mobile TypeScript Check | `cd mobile && npx tsc --noEmit` | **PASS (exit 0, 0 errors)** | Verified in both repo and fresh clone. |
 | Gemini Model Check | `.\.venv\Scripts\python.exe scripts/check_models.py` | **PASS (3/3)** | Discovered 28 models; `gemini-3.5-flash-lite` -> `OK`; `gemini-embedding-2` -> 768 dims. |
 | Env Check | `.\.venv\Scripts\python.exe scripts/check_env.py` | **FAIL (1 missing env key)** | `LLM_FALLBACK_MODEL` missing in `.env`; DB & Gemini checks passed. |
@@ -291,7 +291,7 @@ Captured directly from running `uvicorn app.main:app --app-dir backend` against 
 ### P0 — Blocks Submission
 | ID | Area | Description | Status |
 | :--- | :--- | :--- | :--- |
-| **P0-1** | Deployment | Deployed backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) passed `12/12` smoke test. P0 fixes pushed to `origin/main`; confirm Render redeploy completes and re-verify `422`. | **IN PROGRESS** (smoke passed; confirm redeploy) |
+| **P0-1** | Deployment | Deployed backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) redeployed `a5797e6`, returned sanitized `422`, and passed `12/12` `scripts/smoke_test.py`. | **FIXED** |
 | **P0-2** | Mobile Deliverable | Android APK built via EAS (`22c8499f-3380-47b6-a9fe-cdd8bca65364`, `https://expo.dev/artifacts/eas/bj_n-IbLV0KeoznJ4qA0o4tg4ELbEPUbcgDPZGG1tg4.apk`) pointing to Render. Needs install & S1/S2/S3 verification on a physical Android phone. | **PARTIAL** (APK built; phone test pending) |
 | **P0-3** | Security / Git History | `mobile/.env.example` old API key (`NUqY01...pPRUo`) scrubbed from all commits via `git filter-branch` + `git gc` (`0` hits in `HEAD` blobs) and force-pushed to `origin/main`. | **FIXED** |
 | **P0-4** | Security / Errors | `main.py` `RequestValidationError` handler leaked full server filesystem path/line number in HTTP 422 JSON; `chat.py` and `tools.py` leaked raw `{e}` in HTTP 503. | **FIXED** (logged in `docs/STATUS.md`) |
@@ -329,8 +329,7 @@ Captured directly from running `uvicorn app.main:app --app-dir backend` against 
 - [x] Mobile TypeScript check (`npx tsc --noEmit`) passes with 0 errors.
 - [x] Architecture honesty verified: real MCP stdio protocol, real pgvector HNSW index (`Index Scan using idx_chunks_embedding_hnsw`), real Gemini embeddings & tool calls.
 - [x] Error responses sanitized (422 file path leak and 503 raw exception leaks fixed).
-- [x] Deployed backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) passes `scripts/smoke_test.py` (`12/12`).
+- [x] Deployed backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) redeployed with P0 fixes (sanitized `422` confirmed) and passes `scripts/smoke_test.py` (`12/12`).
 - [x] Old `mobile/.env.example` token scrubbed from git history and P0 fixes committed & pushed to `origin/main`.
 - [x] Android APK built (`eas build --platform android --profile preview`, build `22c8499f-3380-47b6-a9fe-cdd8bca65364`) and linked in `README.md`.
-- [ ] Confirm Render auto-redeploy of pushed P0 fixes (re-check `422` and `smoke_test.py`).
 - [ ] Install APK on a real Android phone and verify S1, S2, S3 against `https://ai-knowledge-assistant-z8qt.onrender.com`.
