@@ -6,7 +6,7 @@
 
 ## 1. Verdict
 
-**NO-GO (Pending Physical Android Device Test Only).** The deployed Render backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) has auto-redeployed our P0 fixes (confirmed sanitized HTTP `422` response) and passes all `12/12` steps of `scripts/smoke_test.py`. The Android `.apk` has been built via EAS Build (`22c8499f-3380-47b6-a9fe-cdd8bca65364`, configured against the Render URL), and the old API key (`NUqY01...pPRUo`) has been scrubbed from `mobile/.env.example` across the entire git history (`0` remaining occurrences) and pushed to `origin/main`. Only one item cannot be verified from a headless workstation and remains before flipping the verdict to **GO**: installing the built `.apk` on a real Android phone and running S1, S2, and S3 end-to-end on the device (covering F1, F8, F11, and F12 on mobile).
+**NO-GO (Pending Physical Android Device Test Only).** The deployed Render backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) has auto-redeployed our P0 fixes (confirmed sanitized HTTP `422` response) and passes all `12/12` steps of `scripts/smoke_test.py`. The Android `.apk` has been built via EAS Build (`3f4ffc68-8090-4217-9a21-f78b755fd743`, configured against the Render URL), and the old API key (`NUqY01...pPRUo`) has been scrubbed from `mobile/.env.example` across the entire git history (`0` remaining occurrences) and pushed to `origin/main`. Only one item cannot be verified from a headless workstation and remains before flipping the verdict to **GO**: installing the built `.apk` on a real Android phone and running S1, S2, and S3 end-to-end on the device (covering F1, F8, F11, and F12 on mobile).
 
 ---
 
@@ -43,7 +43,7 @@ Executed in a clean `git clone` (`aka-fresh-test`) and a newly created Python vi
 | **F11** | App displays tool execution result | **PARTIAL (API PASS / Phone Runtime NOT TESTED)** | `POST /chat` returns structured `tool_calls[{name, arguments, result, status}]` and `GET /tasks` returns persisted Postgres rows. Mobile `ToolCard.tsx` and `tasks.tsx` inspected and type-checked; not verified visually on device. |
 | **F12** | Scenarios S1, S2, S3 work end to end | **PASS (Backend/Deployed Smoke) / PARTIAL (Phone)** | `scripts/smoke_test.py` passed `12/12` (`exit 0`) against both local `uvicorn` and deployed Render (`https://ai-knowledge-assistant-z8qt.onrender.com`), `test_live_full_scenario_workflow` passed, and full S1/S2/S3 JSON responses were captured. End-to-end execution from the Android APK has not occurred yet. |
 | **Deliv. 1** | GitHub repository with clean structure | **PASS** | Repository structure matches `docs/PROJECT_BRIEF.md`; git history rewritten to scrub `NUqY01...pPRUo` from `mobile/.env.example` (`0` hits in `git rev-list HEAD --objects`). |
-| **Deliv. 2** | Installable Android APK (`eas build --platform android --profile preview`) | **PARTIAL (Built / Device Install Pending)** | EAS Build `22c8499f-3380-47b6-a9fe-cdd8bca65364` finished (`status: FINISHED`), producing `https://expo.dev/artifacts/eas/bj_n-IbLV0KeoznJ4qA0o4tg4ELbEPUbcgDPZGG1tg4.apk` (linked in `README.md`, pointing to Render). Physical Android phone install & S1/S2/S3 tap test still required. |
+| **Deliv. 2** | Installable Android APK (`eas build --platform android --profile preview`) | **PARTIAL (Built / Device Install Pending)** | EAS Build `3f4ffc68-8090-4217-9a21-f78b755fd743` finished (`status: FINISHED`), producing `https://expo.dev/artifacts/eas/xgrEgWkrJqzid03JDyhK0Z5SPOvYndY93cZwMBKbM9M.apk` (linked in `README.md`, pointing to Render). Physical Android phone install & S1/S2/S3 tap test still required. |
 | **Deliv. 3** | Accurate README | **PASS** | Updated `README.md` with verified test counts (`51 passed, 2 skipped` offline; `53 passed` live) and the real EAS APK download URL. |
 
 ---
@@ -292,7 +292,7 @@ Captured directly from running `uvicorn app.main:app --app-dir backend` against 
 | ID | Area | Description | Status |
 | :--- | :--- | :--- | :--- |
 | **P0-1** | Deployment | Deployed backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) redeployed `a5797e6`, returned sanitized `422`, and passed `12/12` `scripts/smoke_test.py`. | **FIXED** |
-| **P0-2** | Mobile Deliverable | Android APK built via EAS (`22c8499f-3380-47b6-a9fe-cdd8bca65364`, `https://expo.dev/artifacts/eas/bj_n-IbLV0KeoznJ4qA0o4tg4ELbEPUbcgDPZGG1tg4.apk`) pointing to Render. Needs install & S1/S2/S3 verification on a physical Android phone. | **PARTIAL** (APK built; phone test pending) |
+| **P0-2** | Mobile Deliverable | Android APK built via EAS (`3f4ffc68-8090-4217-9a21-f78b755fd743`, `https://expo.dev/artifacts/eas/xgrEgWkrJqzid03JDyhK0Z5SPOvYndY93cZwMBKbM9M.apk`) pointing to Render. Needs install & S1/S2/S3 verification on a physical Android phone. | **PARTIAL** (APK built; phone test pending) |
 | **P0-3** | Security / Git History | `mobile/.env.example` old API key (`NUqY01...pPRUo`) scrubbed from all commits via `git filter-branch` + `git gc` (`0` hits in `HEAD` blobs) and force-pushed to `origin/main`. | **FIXED** |
 | **P0-4** | Security / Errors | `main.py` `RequestValidationError` handler leaked full server filesystem path/line number in HTTP 422 JSON; `chat.py` and `tools.py` leaked raw `{e}` in HTTP 503. | **FIXED** (logged in `docs/STATUS.md`) |
 | **P0-5** | Fresh-Start Setup | `scripts/apply_sql.py` failed with `DATABASE_URL environment variable is not set` when `.env` existed because it never called `load_dotenv()`. | **FIXED** (logged in `docs/STATUS.md`) |
@@ -331,5 +331,5 @@ Captured directly from running `uvicorn app.main:app --app-dir backend` against 
 - [x] Error responses sanitized (422 file path leak and 503 raw exception leaks fixed).
 - [x] Deployed backend (`https://ai-knowledge-assistant-z8qt.onrender.com`) redeployed with P0 fixes (sanitized `422` confirmed) and passes `scripts/smoke_test.py` (`12/12`).
 - [x] Old `mobile/.env.example` token scrubbed from git history and P0 fixes committed & pushed to `origin/main`.
-- [x] Android APK built (`eas build --platform android --profile preview`, build `22c8499f-3380-47b6-a9fe-cdd8bca65364`) and linked in `README.md`.
+- [x] Android APK built (`eas build --platform android --profile preview`, build `3f4ffc68-8090-4217-9a21-f78b755fd743`) and linked in `README.md`.
 - [ ] Install APK on a real Android phone and verify S1, S2, S3 against `https://ai-knowledge-assistant-z8qt.onrender.com`.

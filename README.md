@@ -292,7 +292,7 @@ To build a standalone installable Android APK without Android Studio:
 5. Download the `.apk` file onto your Android device and tap to install (enable "Install unknown apps" if prompted).
 
 ### Pre-built APK Download Link
-- **Download APK (EAS `preview` build `22c8499f-3380-47b6-a9fe-cdd8bca65364`):** [ai-knowledge-assistant.apk](https://expo.dev/artifacts/eas/bj_n-IbLV0KeoznJ4qA0o4tg4ELbEPUbcgDPZGG1tg4.apk) *(built against `https://ai-knowledge-assistant-z8qt.onrender.com`; install on Android and complete S1/S2/S3 on device).*
+- **Download APK (EAS `preview` build `3f4ffc68-8090-4217-9a21-f78b755fd743`):** [ai-knowledge-assistant.apk](https://expo.dev/artifacts/eas/xgrEgWkrJqzid03JDyhK0Z5SPOvYndY93cZwMBKbM9M.apk) *(built against `https://ai-knowledge-assistant-z8qt.onrender.com`; install on Android and complete S1/S2/S3 on device).*
 
 ---
 
