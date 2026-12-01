@@ -27,6 +27,7 @@ HAS_CREDENTIALS = bool(
 )
 
 
+@pytest.mark.live
 @pytest.mark.skipif(
     not HAS_CREDENTIALS,
     reason="Real credentials (GEMINI_API_KEY, DATABASE_URL) not configured or offline mode.",

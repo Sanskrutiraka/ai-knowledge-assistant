@@ -14,6 +14,7 @@ jobs:
       API_KEY: ci-test-key-not-for-production
       GEMINI_API_KEY: ci-test-gemini-key
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      SKIP_LIVE_INTEGRATION: "1"
       MCP_SERVER_PATH: mcp_server/server.py
       LLM_MODEL: gemini-3.5-flash-lite
       LLM_FALLBACK_MODEL: gemini-3.8-flash

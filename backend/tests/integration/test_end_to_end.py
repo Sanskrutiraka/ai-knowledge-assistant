@@ -138,6 +138,7 @@ async def test_edge_case_delete_nonexistent_document():
 # Live Integration Workflow (Requires GEMINI_API_KEY and DATABASE_URL)
 # ---------------------------------------------------------------------------
 
+@pytest.mark.live
 @pytest.mark.skipif(
     not HAS_CREDENTIALS,
     reason="Live credentials (GEMINI_API_KEY, DATABASE_URL) not configured or offline mode.",

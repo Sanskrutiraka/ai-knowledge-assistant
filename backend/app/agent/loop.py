@@ -44,7 +44,6 @@ def set_search_documents_provider(fn: Callable[[str, int], Any] | None) -> None:
 
 async def _execute_search_documents(query: str, top_k: int = 5) -> list[RetrievedChunk]:
     """Execute search_documents via registered provider or RAG retrieve_chunks."""
-    global _search_documents_fn
     if _search_documents_fn is not None:
         res = _search_documents_fn(query, top_k)
         if asyncio.iscoroutine(res):
