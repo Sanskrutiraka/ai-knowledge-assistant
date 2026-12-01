@@ -48,11 +48,11 @@ async def test_live_rag_integration() -> None:
 
     content = pdf_path.read_bytes()
     doc_info = await ingest_document(filename="sample_hr_policy.pdf", content=content)
-    assert doc_info.document_id
-    assert doc_info.pages == 3
-    assert doc_info.chunk_count >= 3
-
     try:
+        assert doc_info.document_id
+        assert doc_info.pages == 5
+        assert doc_info.chunk_count >= 5
+
         # Question 1: In-document question
         question1 = "What is the annual leave policy?"
         chunks = await retrieve_chunks(query=question1, top_k=5)

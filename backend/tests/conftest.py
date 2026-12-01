@@ -6,6 +6,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from app import db as db_module
 from app.config import settings
 
 # A valid dummy API key for test suites
@@ -16,6 +17,17 @@ DUMMY_API_KEY = "test-api-key-12345"
 def override_settings_api_key(monkeypatch):
     """Ensure settings.API_KEY matches DUMMY_API_KEY in tests."""
     monkeypatch.setattr(settings, "API_KEY", DUMMY_API_KEY)
+
+
+@pytest.fixture(autouse=True)
+async def reset_db_pool_between_tests():
+    """Close and clear any asyncpg pool created on a test's function-scoped event loop."""
+    yield
+    if db_module.pool is not None:
+        try:
+            await db_module.close_pool()
+        except Exception:
+            db_module.pool = None
 
 
 @pytest.fixture()

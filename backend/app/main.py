@@ -90,9 +90,16 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    """Return a clean validation error message without leaking server file paths."""
+    parts = []
+    for err in exc.errors():
+        loc = ".".join(str(p) for p in err.get("loc", ()))
+        msg = err.get("msg", "Invalid input")
+        parts.append(f"{loc}: {msg}" if loc else msg)
+    clean_message = "; ".join(parts) if parts else "Request validation failed."
     return JSONResponse(
         status_code=422,
-        content={"error": {"code": 422, "message": str(exc)}},
+        content={"error": {"code": 422, "message": clean_message}},
     )
 
 

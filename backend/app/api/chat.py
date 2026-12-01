@@ -38,7 +38,7 @@ async def chat(request: ChatRequest) -> AgentResponse:
         if "MCP server unavailable" in err_msg:
             raise HTTPException(
                 status_code=503,
-                detail={"code": 503, "message": f"MCP tool server is currently unavailable: {err_msg}"},
+                detail={"code": 503, "message": "MCP tool server is currently unavailable."},
             )
         raise HTTPException(
             status_code=503,
@@ -46,8 +46,8 @@ async def chat(request: ChatRequest) -> AgentResponse:
         )
     except HTTPException:
         raise
-    except Exception as e:
+    except Exception:
         raise HTTPException(
             status_code=503,
-            detail={"code": 503, "message": f"An error occurred while processing your request: {e}"},
+            detail={"code": 503, "message": "An internal error occurred while processing your request."},
         )

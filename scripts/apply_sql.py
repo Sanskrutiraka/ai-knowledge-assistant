@@ -15,10 +15,17 @@ import sys
 from pathlib import Path
 
 import asyncpg
+from dotenv import load_dotenv
 
 
 async def main() -> None:
-    dsn = os.environ.get("DATABASE_URL", "")
+    env_path = Path(__file__).resolve().parent.parent / ".env"
+    if env_path.exists():
+        load_dotenv(dotenv_path=env_path)
+    else:
+        load_dotenv()
+
+    dsn = os.environ.get("DATABASE_URL", "").strip()
     if not dsn:
         print("ERROR: DATABASE_URL environment variable is not set.", file=sys.stderr)
         sys.exit(1)
@@ -30,8 +37,8 @@ async def main() -> None:
         print(f"No .sql files found in {sql_dir}")
         return
 
-    print(f"Connecting to database...")
-    conn = await asyncpg.connect(dsn)
+    print("Connecting to database...")
+    conn = await asyncpg.connect(dsn, statement_cache_size=0)
 
     try:
         for sql_file in sql_files:

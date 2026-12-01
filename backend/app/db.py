@@ -8,6 +8,7 @@ with conservative pool limits suited for small free-tier instances.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 
 import asyncpg
@@ -47,7 +48,15 @@ async def init_pool(
     """
     global pool
     if pool is not None:
-        return pool
+        pool_loop = getattr(pool, "_loop", None)
+        try:
+            running_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            running_loop = None
+        if pool_loop is not None and (pool_loop.is_closed() or (running_loop is not None and pool_loop is not running_loop)):
+            pool = None
+        else:
+            return pool
 
     try:
         pool = await asyncpg.create_pool(

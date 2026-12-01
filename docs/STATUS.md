@@ -648,3 +648,36 @@ npx expo export
 
 ### 4. Open Issues
 - None in QA scope. Ready to execute Stage B full suite verification when Phase 1 implementation fixes are completed.
+
+
+---
+
+## 2026-12-01 | Agent 6 (Senior Reviewer & Release Gatekeeper) | Full Audit, Verification & P0 Fixes
+
+### 1. P0 Defects Fixed (with Reason)
+1. **`backend/app/main.py` (`validation_exception_handler`), `backend/app/api/chat.py`, `backend/app/api/tools.py` — Error responses leaked internals**
+   - **Reason:** `validation_exception_handler` returned `str(exc)` on HTTP 422, exposing full server filesystem paths and source line numbers (e.g., `File "c:\...\backend\app\api\chat.py", line 18, in chat`). `chat.py` and `tools.py` also interpolated raw exception strings `{e}` into HTTP 503 responses.
+   - **Fix:** Formatted `RequestValidationError` from `exc.errors()` (`loc: msg` only) and sanitized HTTP 503 error messages in `chat.py` and `tools.py`.
+2. **`scripts/apply_sql.py` — Fresh-start migration script failed when `.env` was present**
+   - **Reason:** Running `python scripts/apply_sql.py` per `README.md` Step 2 failed immediately with `ERROR: DATABASE_URL environment variable is not set.` because `apply_sql.py` never loaded `.env` despite its docstring. Also added `statement_cache_size=0` for Supabase transaction pooler compatibility.
+3. **`backend/app/db.py`, `backend/tests/conftest.py`, `backend/tests/unit_rag/test_integration_rag.py` — Multi-test DB pool event-loop crash & stale live test assertion**
+   - **Reason:** `db_module.pool` cached an `asyncpg.Pool` bound to the first test's function-scoped event loop, causing `test_edge_case_delete_nonexistent_document` to crash with `RuntimeError: Event loop is closed` / `asyncpg.InterfaceError` (HTTP 500) when run with live `DATABASE_URL`. Additionally, `test_integration_rag.py` still asserted `doc_info.pages == 3` against the updated 5-page `eval/sample_hr_policy.pdf`.
+   - **Fix:** Checked `_loop` liveness in `db.init_pool()`, added an autouse `reset_db_pool_between_tests` fixture in `conftest.py`, and updated `test_integration_rag.py` to assert `doc_info.pages == 5` inside `try/finally`.
+4. **`mobile/.env.example` — Committed high-entropy API key token**
+   - **Reason:** Line 12 contained a real-looking 43-character key (`NUqY01...pPRUo`) instead of a placeholder. Replaced with `your-secure-secret-key` (note: old value remains in git history and is logged in `docs/VERIFICATION_REPORT.md` for rotation/history cleanup).
+
+### 2. Post-Fix Verification Evidence
+- `.\.venv\Scripts\python.exe scripts/apply_sql.py`: Exited 0 (`✓ 001_init.sql applied successfully. All migrations applied.`).
+- `.\.venv\Scripts\python.exe -m pytest backend/tests/ -v` (with `.env` loaded): **53 passed in 99.57s** (all unit, offline integration, and live integration tests).
+- `.\.venv\Scripts\python.exe -m pytest backend/tests/ -v -m "not live"`: **51 passed, 2 skipped in 57.11s**.
+- `.\.venv\Scripts\python.exe scripts/smoke_test.py --base-url http://127.0.0.1:8017 --api-key <redacted>`: **12/12 passed, 0 failed** (exited 0).
+- `cd mobile && npx tsc --noEmit`: Exited 0 (0 errors).
+- `npx --yes @modelcontextprotocol/inspector --cli .\.venv\Scripts\python.exe mcp_server/server.py --method tools/list`: Exited 0 (discovered `create_task` and `get_current_datetime`).
+- `docs/VERIFICATION_REPORT.md` and `docs/INTERVIEW_NOTES.md` created. Verdict: **NO-GO** (pending Render deployment + deployed smoke test, EAS Android APK build + physical device test, and git-history secret cleanup/rotation).
+
+### 3. Deployed Render Smoke Test, EAS Android APK Build & Git History Cleanup (2026-12-01)
+- **Deployed Backend Smoke Test:** Executed `.\.venv\Scripts\python.exe scripts/smoke_test.py --base-url https://ai-knowledge-assistant-z8qt.onrender.com --api-key <redacted> --timeout 60` -> **12/12 passed, 0 failed** (`/health` 200, `/health/deps` 200 all `ok`).
+- **EAS Project & Android Preview APK Build:**
+  - Fixed `mobile/app.config.ts` to preserve `...config.extra` (preventing `eas init` `Cannot read properties of undefined (reading 'projectId')` crash), linked `@sanskrutiraka/ai-knowledge-assistant` (`projectId: 620ffabd-d48a-4ecf-b474-c3331e9756d9`), added `"environment": "preview"` to `mobile/eas.json`, and configured `EXPO_PUBLIC_API_BASE_URL=https://ai-knowledge-assistant-z8qt.onrender.com` + `EXPO_PUBLIC_API_KEY` in the EAS `preview` environment.
+  - Executed `eas build --platform android --profile preview` (Build ID: `22c8499f-3380-47b6-a9fe-cdd8bca65364`) -> **`FINISHED`**. Artifact: `https://expo.dev/artifacts/eas/bj_n-IbLV0KeoznJ4qA0o4tg4ELbEPUbcgDPZGG1tg4.apk` (added to `README.md`).
+- **Git History Secret Scrub:** Created backup bundle in scratch, ran `git filter-branch` to replace `NUqY01...pPRUo` in `mobile/.env.example` across all commits, expired reflogs, ran `git gc --prune=now --aggressive`, and verified `0` remaining occurrences across `git rev-list HEAD --objects`.

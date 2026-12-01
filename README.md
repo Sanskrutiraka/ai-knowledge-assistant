@@ -191,7 +191,7 @@ The backend test suite covers chunking boundaries, retrieval similarity threshol
 # Activate your virtual environment and run pytest
 python -m pytest backend/tests/ -v -m "not live"
 ```
-*(Verified: 38 passed, 1 skipped in 29 seconds).*
+*(Verified: 51 passed, 2 skipped offline; 53 passed with live `.env` credentials).*
 
 To run the mobile TypeScript type verification:
 ```bash
@@ -294,7 +294,7 @@ To build a standalone installable Android APK without Android Studio:
 5. Download the `.apk` file onto your Android device and tap to install (enable "Install unknown apps" if prompted).
 
 ### Pre-built APK Download Link
-- **Download APK**: `[Link to EAS Build Artifact / GitHub Release Placeholder]` *(not verified: candidate must populate upon cloud build completion).*
+- **Download APK (EAS `preview` build `22c8499f-3380-47b6-a9fe-cdd8bca65364`):** [ai-knowledge-assistant.apk](https://expo.dev/artifacts/eas/bj_n-IbLV0KeoznJ4qA0o4tg4ELbEPUbcgDPZGG1tg4.apk) *(built against `https://ai-knowledge-assistant-z8qt.onrender.com`; install on Android and complete S1/S2/S3 on device).*
 
 ---
 

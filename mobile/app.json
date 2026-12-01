@@ -37,6 +37,19 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:8010",
+      "apiKey": "",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "620ffabd-d48a-4ecf-b474-c3331e9756d9"
+      }
+    },
+    "owner": "sanskrutiraka"
   }
 }

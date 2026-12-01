@@ -25,5 +25,5 @@ async def list_tools() -> list[ToolSpec]:
         logger.error("Failed to list tools from MCP client: %s", e)
         raise HTTPException(
             status_code=503,
-            detail={"code": 503, "message": f"MCP server unavailable: {e}"},
+            detail={"code": 503, "message": "MCP server is currently unavailable."},
         )
