@@ -27,6 +27,63 @@ const SUGGESTED_PROMPTS = [
   'What is the current date and time?',
 ];
 
+function renderInlineBold(text: string): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <Text key={idx} style={styles.boldText}>
+          {part.slice(2, -2)}
+        </Text>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <Text key={idx} style={styles.inlineCodeText}>
+          {part.slice(1, -1)}
+        </Text>
+      );
+    }
+    return <Text key={idx}>{part}</Text>;
+  });
+}
+
+function FormattedMessageText({ text }: { text: string }) {
+  const lines = text.split('\n');
+  return (
+    <View style={styles.formattedContainer}>
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <View key={idx} style={styles.paragraphSpacer} />;
+        }
+        const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
+          return (
+            <Text key={idx} style={styles.headingText}>
+              {renderInlineBold(headingMatch[1])}
+            </Text>
+          );
+        }
+        const bulletMatch = trimmed.match(/^[-*]\s+(.+)$/);
+        if (bulletMatch) {
+          return (
+            <Text key={idx} style={styles.bulletLine}>
+              {'•  '}
+              {renderInlineBold(bulletMatch[1])}
+            </Text>
+          );
+        }
+        return (
+          <Text key={idx} style={styles.assistantText}>
+            {renderInlineBold(trimmed)}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function ChatScreen() {
   const router = useRouter();
   const [inputText, setInputText] = useState<string>('');
@@ -139,7 +196,7 @@ export default function ChatScreen() {
             <Text style={styles.assistantTimestamp}>{item.timestamp}</Text>
           </View>
 
-          <Text style={styles.assistantText}>{item.text}</Text>
+          <FormattedMessageText text={item.text} />
 
           {meta && (
             <>
@@ -397,6 +454,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#0f172a',
     lineHeight: 21,
+  },
+  formattedContainer: {
+    gap: 2,
+  },
+  paragraphSpacer: {
+    height: 6,
+  },
+  headingText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0f172a',
+    marginTop: 6,
+    marginBottom: 2,
+  },
+  bulletLine: {
+    fontSize: 14,
+    color: '#0f172a',
+    lineHeight: 21,
+    paddingLeft: 4,
+  },
+  boldText: {
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  inlineCodeText: {
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontSize: 13,
+    backgroundColor: '#f1f5f9',
+    color: '#1e293b',
   },
   loadingIndicatorRow: {
     flexDirection: 'row',

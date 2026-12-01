@@ -23,7 +23,7 @@ export function TraceAccordion({ trace, route }: TraceAccordionProps) {
       >
         <View style={styles.headerLeft}>
           <Text style={styles.toggleIcon}>🧠</Text>
-          <Text style={styles.toggleText}>How I decided ({trace.length} step{trace.length === 1 ? '' : 's'})</Text>
+          <Text style={styles.toggleText}>Agent workflow ({trace.length} step{trace.length === 1 ? '' : 's'})</Text>
           {route && (
             <View style={styles.routeBadge}>
               <Text style={styles.routeText}>{route.toUpperCase()}</Text>

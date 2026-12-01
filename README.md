@@ -1,7 +1,5 @@
 # AI Knowledge Assistant
 
-[![CI](https://github.com/placeholder/ai-knowledge-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/placeholder/ai-knowledge-assistant/actions)
-
 An intelligent, full-stack enterprise knowledge assistant designed for mobile. The system combines **Large Language Models (LLMs)**, **Retrieval-Augmented Generation (RAG)**, an **autonomous tool-calling agent**, a **Model Context Protocol (MCP)** server, and a **vector database (pgvector)** to enable interactive question-answering over enterprise documents and autonomous task management from an Android mobile application.
 
 ---

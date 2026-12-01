@@ -360,6 +360,29 @@ async def run_agent(
     if task_created_claimed and not task_tool_succeeded:
         final_answer = "I could not create the task because the task creation tool did not complete successfully."
 
+    # Clear sources if the answer states the information was not found in the documents
+    lower_ans = final_answer.lower()
+    if any(
+        phrase in lower_ans
+        for phrase in [
+            "could not find this in the uploaded documents",
+            "no mention of",
+            "does not mention",
+            "not mentioned in the",
+            "does not contain",
+        ]
+    ):
+        sources = []
+    elif sources:
+        # Deduplicate sources by (document, page), keeping highest score per page
+        deduped_sources: dict[tuple[str, int], SourceRef] = {}
+        for src in sources:
+            key = (src.document, src.page)
+            existing = deduped_sources.get(key)
+            if existing is None or src.score > existing.score:
+                deduped_sources[key] = src
+        sources = list(deduped_sources.values())
+
     return AgentResponse(
         answer=final_answer,
         route=route,

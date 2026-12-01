@@ -100,7 +100,7 @@ export default function DocumentsScreen() {
           uploadDocument(
             asset.uri,
             filename,
-            asset.mimeType || 'application/pdf',
+            asset.mimeType || (filename.toLowerCase().endsWith('.txt') ? 'text/plain' : 'application/pdf'),
             (asset as any).file
           ),
         (state) => setWakeupState(state)

@@ -23,6 +23,7 @@ export class ApiError extends Error {
 
 const WAKEUP_TIMEOUT_SECONDS = 60;
 const POLL_INTERVAL_MS = 2500;
+const REQUEST_TIMEOUT_MS = 45000;
 
 function checkConfiguredUrl(apiBaseUrl: string): void {
   if (!apiBaseUrl || apiBaseUrl.trim() === '') {
@@ -176,10 +177,19 @@ async function requestJson<T>(
     ...(options.headers as Record<string, string>),
   };
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+      signal: options.signal ?? controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 
   const contentType = response.headers.get('content-type') || '';
   const isJson = contentType.includes('application/json');
@@ -263,19 +273,40 @@ export async function uploadDocument(
 
     return data as DocumentInfo;
   } else {
-    // Native (Android / iOS): Use FileSystem.uploadAsync with multipart
+    // Native (Android / iOS): Copy to cache with original filename so multipart preserves it
     const headers: Record<string, string> = {};
     if (apiKey) {
       headers['X-API-Key'] = apiKey;
     }
 
-    const uploadResult = await FileSystem.uploadAsync(url, fileUri, {
-      httpMethod: 'POST',
-      uploadType: FileSystem.FileSystemUploadType.MULTIPART,
-      fieldName: 'file',
-      mimeType: mimeType || (filename.endsWith('.txt') ? 'text/plain' : 'application/pdf'),
-      headers,
-    });
+    const safeName = filename.replace(/[^a-zA-Z0-9._-]/g, '_') || 'document.pdf';
+    let uploadUri = fileUri;
+    let tempUri: string | null = null;
+    if (FileSystem.cacheDirectory && !fileUri.endsWith(`/${safeName}`)) {
+      tempUri = `${FileSystem.cacheDirectory}${Date.now()}-${safeName}`;
+      try {
+        await FileSystem.copyAsync({ from: fileUri, to: tempUri });
+        uploadUri = tempUri;
+      } catch {
+        tempUri = null;
+        uploadUri = fileUri;
+      }
+    }
+
+    let uploadResult: FileSystem.FileSystemUploadResult;
+    try {
+      uploadResult = await FileSystem.uploadAsync(url, uploadUri, {
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        fieldName: 'file',
+        mimeType: mimeType || (filename.toLowerCase().endsWith('.txt') ? 'text/plain' : 'application/pdf'),
+        headers,
+      });
+    } finally {
+      if (tempUri) {
+        FileSystem.deleteAsync(tempUri, { idempotent: true }).catch(() => {});
+      }
+    }
 
     const status = uploadResult.status;
     let responseData: any = null;

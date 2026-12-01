@@ -7,21 +7,50 @@ interface ToolCardProps {
   onNavigateToTasks?: () => void;
 }
 
+function formatToolSummary(tool: ToolCall): string | null {
+  const res = tool.result as Record<string, unknown> | null;
+  if (!res || typeof res !== 'object') {
+    return null;
+  }
+  if (tool.name === 'create_task') {
+    const title = typeof res.title === 'string' ? res.title : null;
+    const due = typeof res.due_date === 'string' ? res.due_date : null;
+    if (title) {
+      return due ? `${title} (Due: ${due})` : title;
+    }
+  }
+  if (tool.name === 'get_current_datetime') {
+    const human = typeof res.human === 'string' ? res.human : null;
+    if (human) {
+      return human;
+    }
+  }
+  if (typeof res.error === 'string') {
+    return res.error;
+  }
+  return null;
+}
+
 export function ToolCard({ toolCalls, onNavigateToTasks }: ToolCardProps) {
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
-  if (!toolCalls || toolCalls.length === 0) {
+  // Only show external MCP tool executions; internal RAG search is shown via SourceChips
+  const externalTools = (toolCalls || []).filter((t) => t.name !== 'search_documents');
+  if (externalTools.length === 0) {
     return null;
   }
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionHeader}>Tool Execution ({toolCalls.length}):</Text>
+      <Text style={styles.sectionHeader}>
+        {externalTools.length === 1 ? 'Tool Executed:' : `Tools Executed (${externalTools.length}):`}
+      </Text>
 
-      {toolCalls.map((tool, idx) => {
+      {externalTools.map((tool, idx) => {
         const isExpanded = expandedIndex === idx;
         const isSuccess = tool.status === 'success';
         const isCreateTask = tool.name === 'create_task';
+        const summary = formatToolSummary(tool);
 
         return (
           <View key={`${tool.name}-${idx}`} style={styles.card}>
@@ -54,6 +83,10 @@ export function ToolCard({ toolCalls, onNavigateToTasks }: ToolCardProps) {
                 <Text style={styles.chevron}>{isExpanded ? '▲' : '▼'}</Text>
               </View>
             </TouchableOpacity>
+
+            {summary && (
+              <Text style={styles.summaryText}>{summary}</Text>
+            )}
 
             {isCreateTask && isSuccess && onNavigateToTasks && (
               <TouchableOpacity
@@ -156,6 +189,12 @@ const styles = StyleSheet.create({
   chevron: {
     fontSize: 10,
     color: '#94a3b8',
+  },
+  summaryText: {
+    fontSize: 12,
+    color: '#334155',
+    paddingHorizontal: 10,
+    paddingBottom: 8,
   },
   tasksNavButton: {
     backgroundColor: '#eff6ff',

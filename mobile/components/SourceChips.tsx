@@ -13,11 +13,29 @@ export function SourceChips({ sources }: SourceChipsProps) {
     return null;
   }
 
+  // Deduplicate by (document, page), keeping the highest-scoring snippet per page
+  const dedupedMap = new Map<string, Source>();
+  for (const src of sources) {
+    const key = `${src.document}::${src.page}`;
+    const existing = dedupedMap.get(key);
+    if (!existing || src.score > existing.score) {
+      dedupedMap.set(key, src);
+    }
+  }
+  const uniqueSources = Array.from(dedupedMap.values());
+
+  const formatSourceLabel = (src: Source): string => {
+    const isPdf = src.document.toLowerCase().endsWith('.pdf');
+    return isPdf ? `${src.document} · Page ${src.page + 1}` : src.document;
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.headerLabel}>Sources ({sources.length}):</Text>
+      <Text style={styles.headerLabel}>
+        {uniqueSources.length === 1 ? 'Source:' : `Sources (${uniqueSources.length}):`}
+      </Text>
       <View style={styles.chipRow}>
-        {sources.map((src, index) => {
+        {uniqueSources.map((src, index) => {
           const isSelected = selectedSource === src;
           return (
             <TouchableOpacity
@@ -27,7 +45,7 @@ export function SourceChips({ sources }: SourceChipsProps) {
               activeOpacity={0.7}
             >
               <Text style={[styles.chipText, isSelected && styles.chipTextActive]}>
-                📄 {src.document} : p.{src.page}
+                📄 {formatSourceLabel(src)}
               </Text>
             </TouchableOpacity>
           );
@@ -38,13 +56,8 @@ export function SourceChips({ sources }: SourceChipsProps) {
         <View style={styles.snippetCard}>
           <View style={styles.snippetHeader}>
             <Text style={styles.snippetDocInfo}>
-              {selectedSource.document} (Page {selectedSource.page})
+              {formatSourceLabel(selectedSource)}
             </Text>
-            {typeof selectedSource.score === 'number' && (
-              <Text style={styles.snippetScore}>
-                Score: {(selectedSource.score * 100).toFixed(0)}%
-              </Text>
-            )}
           </View>
           <Text style={styles.snippetText}>{selectedSource.snippet}</Text>
         </View>
