@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 async def get_db_pool() -> asyncpg.Pool:
     """Get initialized database pool, lazily initializing if not already done."""
     if db_module.pool is None:
-        await db_module.init_pool(settings.DATABASE_URL)
+        await db_module.init_pool(settings.DATABASE_URL, timeout=float(settings.DB_TIMEOUT))
     return await db_module.get_pool()
 
 
@@ -116,7 +116,7 @@ async def save_document_and_chunks(
             chunk.page,
             chunk.chunk_index,
             chunk.text,
-            str(emb),
+            emb,
         )
         for chunk, emb in zip(chunks, embeddings)
     ]
@@ -134,10 +134,22 @@ async def save_document_and_chunks(
             )
 
             if row is None:
-                # Concurrent upload conflict on content_hash: fetch existing
-                existing_conflict = await get_document_by_hash(content_hash, pool=p)
-                if existing_conflict:
-                    return existing_conflict, False
+                # Concurrent upload conflict on content_hash: fetch existing using same connection
+                existing_row = await conn.fetchrow(
+                    "SELECT id, filename, pages, chunk_count FROM documents WHERE content_hash = $1 LIMIT 1;",
+                    content_hash,
+                    timeout=float(settings.DB_TIMEOUT),
+                )
+                if existing_row:
+                    return (
+                        DocumentInfo(
+                            document_id=str(existing_row["id"]),
+                            filename=existing_row["filename"],
+                            pages=existing_row["pages"],
+                            chunk_count=existing_row["chunk_count"],
+                        ),
+                        False,
+                    )
                 raise RuntimeError("Failed to insert document and could not find duplicate.")
 
             if chunk_records:
@@ -186,7 +198,7 @@ async def store_chunks(
             c.page,
             c.chunk_index,
             c.text,
-            str(emb),
+            emb,
         )
         for c, emb in zip(chunks, embeddings)
     ]

@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
+import app.db as db_module
 from app.config import settings
 from app.contracts import TaskOut
-from app.mcp_client import client as mcp_client
 
 router = APIRouter(tags=["tasks"])
 logger = logging.getLogger(__name__)
@@ -24,21 +25,33 @@ def record_task(task_data: dict[str, Any]) -> None:
 
 
 @router.get("/tasks", response_model=list[TaskOut])
-async def list_tasks() -> list[TaskOut]:
-    """List all tasks created via the MCP create_task tool.
+async def list_tasks(
+    limit: int = Query(100, ge=1, le=500, description="Maximum number of tasks to return."),
+    offset: int = Query(0, ge=0, description="Number of tasks to skip."),
+) -> list[TaskOut]:
+    """List tasks created via the MCP create_task tool, newest first.
 
-    Queries PostgreSQL if reachable, otherwise returns recorded tasks.
+    Queries PostgreSQL (lazily initializing the pool if needed),
+    otherwise returns recorded tasks from fallback memory.
     """
     # 1. Attempt to query database if available
     try:
-        from app.db import get_pool
-        pool = await get_pool()
+        if db_module.pool is None:
+            await asyncio.wait_for(
+                db_module.init_pool(settings.DATABASE_URL),
+                timeout=float(settings.DB_TIMEOUT),
+            )
+        pool = await db_module.get_pool()
         rows = await pool.fetch(
             """
             SELECT id, title, due_date, notes, created_at
             FROM tasks
             ORDER BY created_at DESC
-            """
+            LIMIT $1 OFFSET $2
+            """,
+            limit,
+            offset,
+            timeout=float(settings.DB_TIMEOUT),
         )
         return [
             TaskOut(
@@ -53,16 +66,15 @@ async def list_tasks() -> list[TaskOut]:
     except Exception as e:
         logger.debug("Database not available for /tasks, using in-memory tasks: %s", e)
 
-    # 2. Return tasks recorded in client memory
-    results: list[TaskOut] = []
-    for t in CLIENT_STORED_TASKS:
-        results.append(
-            TaskOut(
-                task_id=str(t["task_id"]),
-                title=t["title"],
-                due_date=t.get("due_date"),
-                notes=t.get("notes"),
-                created_at=str(t["created_at"]),
-            )
+    # 2. Return tasks recorded in client memory, newest first
+    ordered = list(reversed(CLIENT_STORED_TASKS))[offset : offset + limit]
+    return [
+        TaskOut(
+            task_id=str(t["task_id"]),
+            title=t["title"],
+            due_date=t.get("due_date"),
+            notes=t.get("notes"),
+            created_at=str(t["created_at"]),
         )
-    return results
+        for t in ordered
+    ]

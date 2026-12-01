@@ -9,12 +9,28 @@ Also inspectable via the official MCP Inspector.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import re
 import sys
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+
+# Ensure all MCP server logs go to stderr, never stdout (reserved for stdio protocol)
+logging.basicConfig(
+    level=logging.INFO,
+    stream=sys.stderr,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
+
+# Load .env when run standalone (e.g. via MCP Inspector) without overriding passed env
+try:
+    from dotenv import load_dotenv
+    load_dotenv(override=False)
+except ImportError:
+    pass
 
 # Handle FastMCP import across MCP SDK versions
 try:
@@ -70,7 +86,10 @@ async def _save_task_to_db(task_id: str, title: str, due_date_val: date | None, 
         return False
     try:
         import asyncpg
-        conn = await asyncio.wait_for(asyncpg.connect(db_url), timeout=3.0)
+        conn = await asyncio.wait_for(
+            asyncpg.connect(db_url, statement_cache_size=0),
+            timeout=3.0,
+        )
         try:
             await conn.execute(
                 """
@@ -86,8 +105,9 @@ async def _save_task_to_db(task_id: str, title: str, due_date_val: date | None, 
             return True
         finally:
             await conn.close()
-    except Exception:
-        # Fall back to in-memory store if DB is unreachable
+    except Exception as exc:
+        # Log to stderr and fall back to in-memory store if DB is unreachable
+        logger.warning("Failed to save task to PostgreSQL: %s", exc)
         return False
 
 

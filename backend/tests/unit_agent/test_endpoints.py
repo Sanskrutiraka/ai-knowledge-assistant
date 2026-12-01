@@ -60,3 +60,23 @@ async def test_api_key_auth_enforcement():
         # 3. Valid key -> 200
         res3 = await ac.get("/tools", headers={"X-API-Key": DUMMY_API_KEY})
         assert res3.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_get_tasks_pagination_and_ordering():
+    await mcp_client.call_tool("create_task", {"title": "First Task"})
+    await mcp_client.call_tool("create_task", {"title": "Newest Task"})
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        res = await ac.get("/tasks?limit=1&offset=0", headers={"X-API-Key": DUMMY_API_KEY})
+        assert res.status_code == 200
+        tasks = res.json()
+        assert len(tasks) == 1
+        assert tasks[0]["title"] == "Newest Task"
+
+        res_offset = await ac.get("/tasks?limit=1&offset=1", headers={"X-API-Key": DUMMY_API_KEY})
+        assert res_offset.status_code == 200
+        tasks_offset = res_offset.json()
+        assert len(tasks_offset) == 1
+        assert tasks_offset[0]["title"] == "First Task"

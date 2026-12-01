@@ -123,18 +123,15 @@ async def test_edge_case_empty_chat_message():
 
 @pytest.mark.asyncio
 async def test_edge_case_delete_nonexistent_document():
-    """DELETE /documents/{id} for non-existent UUID returns 404 (or 200 stub fallback when offline)."""
+    """DELETE /documents/{id} for non-existent UUID returns 404 (or 502 if DB unreachable offline)."""
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         resp = await ac.delete(
             "/documents/00000000-0000-0000-0000-000000000000",
             headers={"X-API-Key": DUMMY_API_KEY},
         )
-        # When DB is disconnected, backend documents endpoint logs warning and falls back to stub 200
-        # When DB is live, it returns 404 per API contract
-        assert resp.status_code in (200, 404)
-        if resp.status_code == 404:
-            assert resp.json()["error"]["code"] == 404
+        assert resp.status_code in (404, 502)
+        assert resp.json()["error"]["code"] == resp.status_code
 
 
 # ---------------------------------------------------------------------------

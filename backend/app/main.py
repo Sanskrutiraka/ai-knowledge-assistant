@@ -33,15 +33,23 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Startup / shutdown hook for MCP client and database pool."""
     logger.info("Starting AI Knowledge Assistant backend...")
+    from app import db as db_module
+
+    try:
+        await db_module.init_pool(settings.DATABASE_URL, timeout=float(settings.DB_TIMEOUT))
+    except Exception:
+        logger.exception("Could not initialize database pool at startup.")
+
     async with AsyncExitStack() as stack:
         from app.mcp_client import client as mcp_client
         try:
             await mcp_client.start_client(stack=stack)
-        except Exception as e:
-            logger.warning("Could not pre-start MCP client in lifespan: %s", e)
+        except Exception:
+            logger.exception("Could not pre-start MCP client in lifespan.")
 
         yield
 
+    await db_module.close_pool()
     logger.info("Backend shut down.")
 
 

@@ -41,11 +41,9 @@ async def test_extract_sample_pdf() -> None:
     content = pdf_path.read_bytes()
     pages = await extract_text_from_pdf(content)
 
-    assert len(pages) == 3
+    assert len(pages) == 5
     # Page numbers are 0-based
-    assert pages[0][0] == 0
-    assert pages[1][0] == 1
-    assert pages[2][0] == 2
+    assert [p[0] for p in pages] == [0, 1, 2, 3, 4]
 
     # Check content of pages
     assert "Working Hours" in pages[0][1]

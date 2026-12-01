@@ -96,7 +96,17 @@ async def _embed_batch_with_retry(
             if not response.embeddings:
                 raise ValueError("Embedding model returned empty embeddings list.")
 
-            return [item.values for item in response.embeddings]
+            vectors = [list(item.values) for item in response.embeddings]
+            if len(vectors) != len(texts):
+                raise ValueError(
+                    f"Embedding count mismatch: expected {len(texts)}, got {len(vectors)}."
+                )
+            for vec in vectors:
+                if len(vec) != settings.EMBEDDING_DIMENSION:
+                    raise ValueError(
+                        f"Embedding dimension mismatch: expected {settings.EMBEDDING_DIMENSION}, got {len(vec)}."
+                    )
+            return vectors
 
         except Exception as exc:
             last_exc = exc
@@ -112,7 +122,13 @@ async def _embed_batch_with_retry(
                 )
                 await asyncio.sleep(backoff)
             else:
-                logger.error("Embedding attempt %d/%d failed: %s", attempt + 1, max_retries, exc)
+                logger.exception(
+                    "Embedding attempt %d/%d failed (model=%s, dim=%d)",
+                    attempt + 1,
+                    max_retries,
+                    settings.EMBEDDING_MODEL,
+                    settings.EMBEDDING_DIMENSION,
+                )
                 break
 
     raise RuntimeError(
@@ -123,14 +139,14 @@ async def _embed_batch_with_retry(
 async def embed_texts(
     texts: list[str],
     task_type: str = "RETRIEVAL_DOCUMENT",
-    batch_size: int = 32,
+    batch_size: int | None = None,
 ) -> list[list[float]]:
     """Generate embeddings for a batch of texts using Gemini embedding model.
 
     Args:
         texts: List of text strings to embed.
         task_type: "RETRIEVAL_DOCUMENT" for indexing, "RETRIEVAL_QUERY" for search.
-        batch_size: Maximum texts per API request.
+        batch_size: Maximum texts per API request (defaults to settings.EMBEDDING_BATCH_SIZE).
 
     Returns:
         List of embedding vectors (each length = settings.EMBEDDING_DIMENSION).
@@ -138,11 +154,12 @@ async def embed_texts(
     if not texts:
         return []
 
+    effective_batch_size = batch_size if batch_size is not None else settings.EMBEDDING_BATCH_SIZE
     client = get_genai_client()
     all_embeddings: list[list[float]] = []
 
-    for i in range(0, len(texts), batch_size):
-        batch = texts[i : i + batch_size]
+    for i in range(0, len(texts), effective_batch_size):
+        batch = texts[i : i + effective_batch_size]
         batch_embeddings = await _embed_batch_with_retry(
             client=client,
             texts=batch,

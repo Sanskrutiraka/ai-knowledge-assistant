@@ -65,21 +65,25 @@ async def retrieve_chunks(
     sim_threshold = threshold if threshold is not None else float(settings.SIMILARITY_THRESHOLD)
     limit = top_k if top_k > 0 else int(settings.TOP_K)
 
-    # Generate query embedding using RETRIEVAL_QUERY task type
-    embeddings = await embed_texts([clean_query], task_type="RETRIEVAL_QUERY")
-    if not embeddings or not embeddings[0]:
-        return []
+    try:
+        # Generate query embedding using RETRIEVAL_QUERY task type
+        embeddings = await embed_texts([clean_query], task_type="RETRIEVAL_QUERY")
+        if not embeddings or not embeddings[0]:
+            return []
 
-    query_vector_str = str(embeddings[0])
+        query_vector = list(embeddings[0])
 
-    p = pool or await get_db_pool()
-    rows = await p.fetch(
-        RETRIEVAL_SQL,
-        query_vector_str,
-        sim_threshold,
-        limit,
-        timeout=float(settings.DB_TIMEOUT),
-    )
+        p = pool or await get_db_pool()
+        rows = await p.fetch(
+            RETRIEVAL_SQL,
+            query_vector,
+            sim_threshold,
+            limit,
+            timeout=float(settings.DB_TIMEOUT),
+        )
+    except Exception:
+        logger.exception("Document retrieval failed (top_k=%d, threshold=%s).", limit, sim_threshold)
+        raise
 
     results: list[RetrievedChunk] = []
     for row in rows:

@@ -19,6 +19,7 @@ from typing import Any
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
+from app.config import settings
 from app.contracts import ToolSpec
 
 logger = logging.getLogger(__name__)
@@ -45,6 +46,8 @@ def _get_server_params() -> StdioServerParameters:
                 break
 
     env = dict(os.environ)
+    env.setdefault("DATABASE_URL", settings.DATABASE_URL)
+    env.setdefault("DEFAULT_TIMEZONE", settings.DEFAULT_TIMEZONE)
     # Ensure PYTHONPATH includes project root and backend
     current_pythonpath = env.get("PYTHONPATH", "")
     backend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))

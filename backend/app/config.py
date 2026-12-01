@@ -6,11 +6,18 @@ Usage:
     print(settings.GEMINI_API_KEY)
 
 All variables must be present in the environment (or .env file for local dev).
-Missing required variables raise a clear error at startup, not at first use.
+Missing or invalid required variables raise a clear error at startup, naming the variable.
 """
 
-from pydantic import Field, field_validator
+from __future__ import annotations
+
+import logging
+from urllib.parse import urlparse
+
+from pydantic import Field, ValidationError, field_validator
 from pydantic_settings import BaseSettings
+
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -41,7 +48,15 @@ class Settings(BaseSettings):
     )
     EMBEDDING_DIMENSION: int = Field(
         768,
-        description="Output dimensionality for embeddings (768 fits within pgvector 2000-d HNSW limit).",
+        ge=1,
+        le=2000,
+        description="Output dimensionality for embeddings (768 matches vector(768) column and HNSW limit).",
+    )
+    EMBEDDING_BATCH_SIZE: int = Field(
+        32,
+        ge=1,
+        le=100,
+        description="Maximum number of texts per Gemini embedding API batch.",
     )
 
     # --- Database (Supabase Postgres) ---
@@ -95,30 +110,53 @@ class Settings(BaseSettings):
     )
 
     # --- Timeouts (seconds) ---
-    LLM_TIMEOUT: int = Field(30, description="Timeout for LLM calls.")
-    EMBEDDING_TIMEOUT: int = Field(10, description="Timeout for embedding calls.")
-    DB_TIMEOUT: int = Field(5, description="Timeout for database calls.")
-    MCP_TIMEOUT: int = Field(10, description="Timeout for MCP tool calls.")
+    LLM_TIMEOUT: int = Field(30, ge=1, le=300, description="Timeout for LLM calls.")
+    EMBEDDING_TIMEOUT: int = Field(10, ge=1, le=300, description="Timeout for embedding calls.")
+    DB_TIMEOUT: int = Field(5, ge=1, le=120, description="Timeout for database calls.")
+    MCP_TIMEOUT: int = Field(10, ge=1, le=120, description="Timeout for MCP tool calls.")
 
     # --- Server ---
     HOST: str = Field("0.0.0.0", description="Server bind host.")
-    PORT: int = Field(10000, description="Server bind port (Render requires 10000).")
+    PORT: int = Field(10000, ge=1, le=65535, description="Server bind port (Render requires 10000).")
     LOG_LEVEL: str = Field("info", description="Logging level.")
 
     # --- Upload ---
     MAX_FILE_SIZE: int = Field(
         10 * 1024 * 1024,
+        ge=1024,
         description="Maximum upload file size in bytes (10 MB).",
     )
+
+    @field_validator("API_KEY", "GEMINI_API_KEY", "LLM_MODEL", "EMBEDDING_MODEL")
+    @classmethod
+    def validate_non_empty_str(cls, v: str, info) -> str:
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError(f"{info.field_name} must be a non-empty string.")
+        return v.strip()
+
+    @field_validator("EMBEDDING_DIMENSION")
+    @classmethod
+    def validate_embedding_dimension(cls, v: int) -> int:
+        if v != 768:
+            raise ValueError(
+                f"EMBEDDING_DIMENSION must be 768 to match the database vector(768) schema (got {v})."
+            )
+        return v
 
     @field_validator("DATABASE_URL")
     @classmethod
     def validate_database_url(cls, v: str) -> str:
-        if not v.startswith(("postgresql://", "postgres://")):
+        cleaned = v.strip() if isinstance(v, str) else ""
+        if not cleaned:
+            raise ValueError("DATABASE_URL must be a non-empty PostgreSQL connection URL.")
+        if not cleaned.startswith(("postgresql://", "postgres://")):
             raise ValueError(
-                f"DATABASE_URL must start with 'postgresql://' or 'postgres://', got: {v[:20]}..."
+                f"DATABASE_URL must start with 'postgresql://' or 'postgres://', got: {cleaned[:20]}..."
             )
-        return v
+        parsed = urlparse(cleaned)
+        if not parsed.hostname:
+            raise ValueError("DATABASE_URL is missing a valid database hostname.")
+        return cleaned
 
     model_config = {
         "env_file": ".env",
@@ -128,5 +166,21 @@ class Settings(BaseSettings):
     }
 
 
+def load_settings() -> Settings:
+    """Instantiate Settings, failing loudly with exact missing/invalid variable names."""
+    try:
+        return Settings()  # type: ignore[call-arg]
+    except ValidationError as exc:
+        issues = []
+        for err in exc.errors():
+            loc = ".".join(str(p) for p in err.get("loc", ())) or "unknown"
+            msg = err.get("msg", "invalid value")
+            issues.append(f"{loc} ({msg})")
+        detail = "; ".join(issues)
+        message = f"Startup configuration error — missing or invalid variable(s): {detail}"
+        logger.critical(message)
+        raise RuntimeError(message) from exc
+
+
 # Singleton instance – import this everywhere.
-settings = Settings()  # type: ignore[call-arg]
+settings = load_settings()

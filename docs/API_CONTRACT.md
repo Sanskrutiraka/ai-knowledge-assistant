@@ -239,7 +239,11 @@ Send a message to the AI agent. The agent decides whether to search documents (R
 
 ## GET /tasks
 
-List all tasks created via the MCP tool.
+List tasks created via the MCP tool, ordered newest first.
+
+**Query parameters:**
+- `limit` (integer, optional, default `100`, range `1..500`): maximum number of tasks to return.
+- `offset` (integer, optional, default `0`, `>= 0`): number of tasks to skip.
 
 **Response 200:**
 ```json

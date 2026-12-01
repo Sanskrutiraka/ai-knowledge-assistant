@@ -7,6 +7,7 @@ Exports internal contracts and high-level pipeline functions.
 from __future__ import annotations
 
 import hashlib
+import logging
 import uuid
 from pathlib import Path
 
@@ -33,6 +34,9 @@ from app.rag.store import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 async def ingest_document_full(
     filename: str,
     content: bytes,
@@ -48,41 +52,53 @@ async def ingest_document_full(
     """
     content_hash = hashlib.sha256(content).hexdigest()
 
-    # Idempotent fast-path: return existing document if hash matches
-    existing = await get_document_by_hash(content_hash)
-    if existing is not None:
-        return existing, False
+    try:
+        # Idempotent fast-path: return existing document if hash matches
+        existing = await get_document_by_hash(content_hash)
+        if existing is not None:
+            return existing, False
 
-    # Extract text
-    pages = await extract_document(filename, content)
+        # Extract text
+        pages = await extract_document(filename, content)
 
-    suffix = Path(filename).suffix.lower()
-    page_count = 0 if suffix in (".txt", ".text") else len(pages)
+        suffix = Path(filename).suffix.lower()
+        page_count = 0 if suffix in (".txt", ".text") else len(pages)
 
-    # Chunk text
-    doc_id = str(uuid.uuid4())
-    chunks = await chunk_pages(
-        document_id=doc_id,
-        pages=pages,
-        chunk_size=settings.CHUNK_SIZE,
-        chunk_overlap=settings.CHUNK_OVERLAP,
-    )
+        # Chunk text
+        doc_id = str(uuid.uuid4())
+        chunks = await chunk_pages(
+            document_id=doc_id,
+            pages=pages,
+            chunk_size=settings.CHUNK_SIZE,
+            chunk_overlap=settings.CHUNK_OVERLAP,
+        )
 
-    # Embed chunks
-    chunk_texts = [c.text for c in chunks]
-    embeddings = await embed_texts(chunk_texts, task_type="RETRIEVAL_DOCUMENT")
+        # Embed chunks
+        chunk_texts = [c.text for c in chunks]
+        embeddings = await embed_texts(chunk_texts, task_type="RETRIEVAL_DOCUMENT")
 
-    # Store in database
-    doc_info, is_new = await save_document_and_chunks(
-        document_id=doc_id,
-        filename=filename,
-        content_hash=content_hash,
-        pages=page_count,
-        chunks=chunks,
-        embeddings=embeddings,
-    )
+        # Store in database
+        doc_info, is_new = await save_document_and_chunks(
+            document_id=doc_id,
+            filename=filename,
+            content_hash=content_hash,
+            pages=page_count,
+            chunks=chunks,
+            embeddings=embeddings,
+        )
 
-    return doc_info, is_new
+        return doc_info, is_new
+    except (
+        CorruptFileError,
+        EmptyDocumentError,
+        FileTooLargeError,
+        ScannedPDFError,
+        UnsupportedFileTypeError,
+    ):
+        raise
+    except Exception:
+        logger.exception("Document ingestion failed for '%s'.", filename)
+        raise
 
 
 async def ingest_document(filename: str, content: bytes) -> DocumentInfo:

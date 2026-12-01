@@ -43,7 +43,7 @@ def set_search_documents_provider(fn: Callable[[str, int], Any] | None) -> None:
 
 
 async def _execute_search_documents(query: str, top_k: int = 5) -> list[RetrievedChunk]:
-    """Execute search_documents via registered provider, RAG module, or fallback stub."""
+    """Execute search_documents via registered provider or RAG retrieve_chunks."""
     global _search_documents_fn
     if _search_documents_fn is not None:
         res = _search_documents_fn(query, top_k)
@@ -51,22 +51,8 @@ async def _execute_search_documents(query: str, top_k: int = 5) -> list[Retrieve
             return await res
         return res
 
-    try:
-        from app.rag.retrieve import retrieve_chunks
-        return await retrieve_chunks(query, top_k=top_k)
-    except (ImportError, NotImplementedError):
-        # Stub fallback if Agent 1 has not finished retrieve_chunks yet
-        return [
-            RetrievedChunk(
-                chunk_id="stub-chunk-1",
-                document_id="stub-doc-1",
-                document_name="hr_policy.pdf",
-                page=5,
-                chunk_index=0,
-                text="All full-time employees are entitled to 20 working days of annual leave per calendar year.",
-                score=0.87,
-            )
-        ]
+    from app.rag.retrieve import retrieve_chunks
+    return await retrieve_chunks(query, top_k=top_k)
 
 
 def _convert_schema_to_gemini(schema: dict[str, Any]) -> dict[str, Any]:
@@ -310,6 +296,7 @@ async def run_agent(
                             )
                         )
                 except Exception as ex:
+                    logger.exception("search_documents failed for query %r", query)
                     tool_status = "error"
                     tool_result = {"error": f"Failed to search documents: {ex}"}
 
